@@ -489,7 +489,7 @@ textarea{min-height:90px;resize:vertical;}
     </div>
     <div class="panel">
       <h2>Nächste Termine</h2>
-      <div class="sub">Apple Kalender — nächste 14 Tage, stündlich aktualisiert</div>
+      <div class="sub" id="calSub">Apple Kalender — nächste 31 Tage</div>
       <div id="calArea"><div class="empty">Lade Kalender …</div></div>
     </div>
   </section>
@@ -1332,6 +1332,9 @@ async function loadMails(){
   let M=null;
   try{
     M=await loadData('mail');
+    try{const F=await loadData('mail_fh');
+      if(F&&F.accounts&&F.accounts.length){M={generated:[M.generated,F.generated].sort().pop(),
+        accounts:[...F.accounts,...M.accounts.filter(a=>!/FH|UNI/i.test(a.label))]};DATA.mail=M;}}catch(e){}
   }catch(e){$('#mailArea').innerHTML='<div class="empty">Mail-Daten nicht erreichbar.</div>';return;}
   const gen=M.generated?new Date(M.generated):null;
   noteFreshness('mail',M.generated);
@@ -1437,16 +1440,27 @@ async function loadCalendar(){
     C=await loadData('calendar');
   }catch(e){$('#calArea').innerHTML='<div class="empty">Kalender-Daten nicht erreichbar.</div>';return;}
   noteFreshness('cal',C.generated);
-  if(!C.events.length){$('#calArea').innerHTML='<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>';return;}
+  const gen=C.generated?new Date(C.generated):null;
+  const sub=$('#calSub');if(sub)sub.textContent=`Apple Kalender — nächste ${C.days||14} Tage · Stand ${gen?gen.toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})+' Uhr':'?'}`;
+  const now=new Date();
+  const localDay=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0');};
+  const hm=d=>new Date(d).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});
+  // Ganztägig = reines Datum (neu) oder alte UTC-Mitternacht → Datum direkt nehmen
+  const dayOf=e=>e.allDay?e.start.slice(0,10):localDay(e.start);
+  const endOf=e=>e.allDay?new Date(e.end.slice(0,10)+'T00:00:00'):new Date(e.end);
+  const evs=(C.events||[]).filter(e=>endOf(e)>now);
+  if(!evs.length){$('#calArea').innerHTML=`<div class="empty">Keine Termine in den nächsten ${C.days||14} Tagen.</div>`;return;}
   const byDay={};
-  for(const e of C.events){const d=e.start.slice(0,10);(byDay[d]=byDay[d]||[]).push(e);}
-  const today=todayISO();
-  const tomorrow=(()=>{const d=new Date();d.setDate(d.getDate()+1);return d.toISOString().slice(0,10);})();
+  for(const e of evs){let d=dayOf(e);if(d<localDay(now))d=localDay(now);(byDay[d]=byDay[d]||[]).push(e);}
+  const today=localDay(now),tomorrow=localDay(new Date(now.getTime()+86400000));
   $('#calArea').innerHTML=Object.keys(byDay).sort().map(d=>{
-    const label=d===today?'Heute':d===tomorrow?'Morgen':new Date(d).toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit'});
-    return `<div class="cal-day">${label}</div>`+byDay[d].map(e=>`
-      <div class="cev"><span class="ct">${e.allDay?'ganztags':e.start.slice(11,16)}</span>
-      <span class="cn">${esc(e.title)}</span><span class="cc">${esc(e.calendar)}</span></div>`).join('');
+    const label=d===today?'Heute':d===tomorrow?'Morgen':new Date(d+'T12:00:00').toLocaleDateString('de-DE',{weekday:'long',day:'2-digit',month:'2-digit'});
+    const list=byDay[d].sort((x,y)=>(x.allDay?0:1)-(y.allDay?0:1)||new Date(x.start)-new Date(y.start));
+    return `<div class="cal-day">${label}</div>`+list.map(e=>{
+      const running=!e.allDay&&new Date(e.start)<=now&&endOf(e)>now;
+      const t=e.allDay?'ganztags':`${hm(e.start)}<br><span style="color:var(--muted-soft)">${hm(e.end)}</span>`;
+      return `<div class="cev"${running?' style="background:var(--live-dim);"':''}><span class="ct">${t}</span>
+      <span class="cn">${esc(e.title)}${running?' <span style="font-family:var(--font-mono);font-size:8.5px;color:var(--live);">● LÄUFT</span>':''}${e.location?`<br><span style="font-weight:400;font-size:11.5px;color:var(--muted);">📍 ${esc(e.location)}</span>`:''}</span><span class="cc">${esc(e.calendar)}</span></div>`;}).join('');
   }).join('');
 }
 
@@ -1866,7 +1880,7 @@ function gDays(){return G&&G.wellness?Object.keys(G.wellness).sort():[];}
 function gLast(key){const d=gDays();for(let i=d.length-1;i>=0;i--){const v=G.wellness[d[i]][key];if(v!=null)return v;}return null;}
 function gAvg(key,n){const d=gDays().slice(-n-1,-1);const v=d.map(x=>G.wellness[x][key]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;}
 function hoursAgo(iso){return iso?(Date.now()-new Date(iso).getTime())/3600000:Infinity;}
-function calEvents(){return ((DATA.calendar||{}).events||[]).map(e=>({...e,_s:new Date(e.start)})).sort((a,b)=>a._s-b._s);}
+function calEvents(){return ((DATA.calendar||{}).events||[]).map(e=>({...e,_s:e.allDay?new Date(e.start.slice(0,10)+'T00:00:00'):new Date(e.start)})).sort((a,b)=>a._s-b._s);}
 function fmtT(d){return d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}
 function sameDay(a,b){return a.toDateString()===b.toDateString();}
 
@@ -1874,8 +1888,9 @@ function watchRules(){
   const A=[];const now=new Date();
   // 1) Datenfrische
   if(G){const h=hoursAgo(G.generated);if(h>26)A.push({l:'crit',t:'Garmin-Daten veraltet',d:`Letzter Sync vor ${Math.round(h)} Std – läuft der Mac-Job?`});}
-  const M=DATA.mail;if(M){const h=hoursAgo(M.generated);if(h>6)A.push({l:'warn',t:'Mail-Abruf hängt',d:`Letzter Abruf vor ${h<48?Math.round(h)+' Std':Math.round(h/24)+' Tagen'} – evtl. App-Passwort abgelaufen.`});}
-  const C=DATA.calendar;if(C){const h=hoursAgo(C.generated);if(h>6)A.push({l:'warn',t:'Kalender-Abruf hängt',d:`Letzter Abruf vor ${Math.round(h)} Std.`});}
+  const M=DATA.mail;if(M&&M.accounts)M.accounts.forEach(a=>{const h=hoursAgo(a.generated||M.generated);
+    if(h>3)A.push({l:h>24?'crit':'warn',t:(/FH|UNI/i.test(a.label)?'FH-Mails':'Gmail')+' nicht aktuell',d:`Letzter Abruf vor ${h<48?Math.round(h)+' Std':Math.round(h/24)+' Tagen'}`+(/FH|UNI/i.test(a.label)?' – läuft über den Mac (muss an sein).':'')});});
+  const C=DATA.calendar;if(C){const h=hoursAgo(C.generated);if(h>2)A.push({l:'warn',t:'Kalender-Abruf hängt',d:`Letzter Abruf vor ${Math.round(h)} Std.`});}
   // 2) Körper
   if(G&&G.wellness){
     const bb=gLast('bodyBatteryMostRecentValue');
