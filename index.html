@@ -593,7 +593,7 @@ textarea{min-height:90px;resize:vertical;}
 </div>
 
 <button id="micFab" aria-label="Mit FRIDAY sprechen" title="Mit FRIDAY sprechen">🎙</button>
-<div id="voiceHud"><div class="st" id="voiceSt">HÖRE ZU …</div><div id="voiceTxt"></div></div>
+<div id="voiceHud"><div class="st" id="voiceSt">HÖRE ZU …</div><div id="voiceTxt"></div><div id="voiceBtns" style="display:none;gap:8px;margin-top:9px;"><button class="btn primary" id="voiceSend" style="padding:9px 16px;">➤ SENDEN</button><button class="btn" id="voiceCancel" style="padding:9px 14px;">✕</button></div></div>
 <nav class="tabbar">
   <button class="tab-pill active" data-view="home">HOME</button>
   <button class="tab-pill" data-view="friday" id="fridayTab">FRIDAY</button>
@@ -2089,64 +2089,95 @@ chatInfo();
 document.querySelector('[data-view="friday"]').addEventListener('click',()=>{renderWatch();renderBrief();ensureVault().catch(()=>{});});
 
 
-/* ================= SPRACHMODUS: mit FRIDAY reden ================= */
+/* ================= SPRACHMODUS: mit FRIDAY reden (v2, iPhone-fest) ================= */
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-let rec=null,vState='idle',convOn=false,heard='',silenceT=null;
+let rec=null,vState='idle',convOn=false,heard='',silenceT=null,maxT=null,finished=false;
 const fab=$('#micFab'),hud=$('#voiceHud');
 function vSet(s,txt,st){vState=s;fab.className=s==='idle'?'':s;
-  if(s==='idle'&&!txt){hud.classList.remove('on');return;}
-  hud.classList.add('on');$('#voiceSt').textContent=st||({listen:'HÖRE ZU …',think:'DENKE NACH …',talk:'FRIDAY SPRICHT'}[s]||'');
+  $('#voiceBtns').style.display=s==='listen'?'flex':'none';
+  if(s==='idle'&&txt==null){hud.classList.remove('on');return;}
+  hud.classList.add('on');$('#voiceSt').textContent=st||({listen:'HÖRE ZU … (tippe ➤ wenn fertig)',think:'DENKE NACH …',talk:'FRIDAY SPRICHT',idle:'FRIDAY'}[s]||'');
   if(txt!=null)$('#voiceTxt').textContent=txt;}
+function hideHudLater(ms){setTimeout(()=>{if(vState==='idle')hud.classList.remove('on');},ms||9000);}
 function clean4speech(t){return t.replace(/\[V\d+\]/g,'').replace(/[*_#`>|]/g,'').replace(/\p{Extended_Pictographic}/gu,'')
-  .replace(/Määäx/g,'Max').replace(/(\d)\.(\d)/g,'$1,$2').replace(/\n+/g,' ').trim();}
+  .replace(/Määäx/g,'Max').replace(/(\d)\.(\d)/g,'$1,$2').replace(/\s*\n+\s*/g,' ').trim();}
+// Eine Äußerung pro Antwort (iOS verschluckt sich an langen Warteschlangen); lange Texte in ~240-Zeichen-Stücke
 function say(text,onEnd){
-  if(!('speechSynthesis' in window)){onEnd&&onEnd();return;}
-  speechSynthesis.cancel();
-  const parts=clean4speech(text).match(/[^.!?]+[.!?]*/g)||[text];const v=pickVoice();
-  vSet('talk',text);
-  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());u.lang='de-DE';if(v)u.voice=v;u.rate=1.04;
-    if(i===parts.length-1){u.onend=()=>{vSet('idle');onEnd&&onEnd();};u.onerror=u.onend;}
-    speechSynthesis.speak(u);});
+  const done=()=>{if(vState==='talk')vSet('idle',text,'FRIDAY');hideHudLater();onEnd&&onEnd();};
+  if(!('speechSynthesis' in window)){vSet('idle',text,'FRIDAY');done();return;}
+  try{speechSynthesis.cancel();}catch(e){}
+  const clean=clean4speech(text);const chunks=[];let cur='';
+  for(const s of (clean.match(/[^.!?]+[.!?]*\s*/g)||[clean])){if((cur+s).length>240&&cur){chunks.push(cur);cur='';}cur+=s;}
+  if(cur.trim())chunks.push(cur);
+  const v=pickVoice();vSet('talk',text);
+  let i=0,guard=null;
+  const next=()=>{clearTimeout(guard);
+    if(i>=chunks.length){done();return;}
+    const u=new SpeechSynthesisUtterance(chunks[i++].trim());u.lang='de-DE';if(v)u.voice=v;u.rate=1.03;u.volume=1;
+    u.onend=next;u.onerror=next;
+    // Sicherheitsnetz: falls iOS kein onend liefert
+    guard=setTimeout(next,Math.max(4000,u.text.length*110));
+    speechSynthesis.speak(u);try{speechSynthesis.resume();}catch(e){}
+  };
+  next();
 }
-function unlockTTS(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}
-// Befehle, die ohne KI sofort gehen
 function localCommand(t){
   const s=t.toLowerCase();
   if(/^(stopp?|stop|danke|tschüss|ende|ruhe|pause)\b/.test(s)){convOn=false;say('Alles klar. Bis später.');return true;}
   if(/briefing|tagesüberblick|was steht (heute )?an|lagebericht/.test(s)){say(buildBrief(),afterTurn);return true;}
-  if(/wächter|warnungen|gibt es probleme|status/.test(s)){const A=watchRules();
+  if(/wächter|warnungen|gibt es probleme|^status/.test(s)){const A=watchRules();
     say(A.length?'Ich habe '+A.length+' Hinweise. '+A.slice(0,4).map(a=>a.t).join('. ')+'.':'Alles im grünen Bereich.',afterTurn);return true;}
   return false;
 }
-function afterTurn(){if(convOn)setTimeout(()=>{if(convOn&&vState==='idle')listen();},450);}
+function afterTurn(){if(convOn)setTimeout(()=>{if(convOn&&vState==='idle')listen();},600);}
+function stopRec(){clearTimeout(silenceT);clearTimeout(maxT);const r=rec;rec=null;if(r){try{r.onend=null;r.onresult=null;r.onerror=null;r.abort();}catch(e){try{r.stop();}catch(_){}}}}
+// Verarbeitet das Gehörte – genau einmal, egal ob per Pause, ➤-Knopf, Mikro-Tipp oder onend
+async function finish(){
+  if(finished||vState!=='listen')return;finished=true;
+  const t=(heard||$('#voiceTxt').textContent||'').trim();
+  stopRec();
+  if(!t){convOn=false;vSet('idle','Ich habe nichts verstanden. Tippe nochmal aufs Mikro.','FRIDAY');hideHudLater(4000);return;}
+  if(localCommand(t))return;
+  vSet('think',t);
+  await new Promise(r=>setTimeout(r,250));   // Mikro freigeben, bevor gesprochen wird (iOS Audio)
+  const ans=await sendChat({voice:true,text:t});
+  if(ans)say(ans,afterTurn);else if(vState==='think'){vSet('idle',$('#chatLog').lastChild?.textContent||'Keine Antwort.','FRIDAY');hideHudLater();}
+}
 function listen(){
-  if(!SR){vSet('idle','Spracherkennung wird hier nicht unterstützt. Tipp: Nutze im Chatfeld die Diktier-Taste 🎤 deiner Tastatur.','HINWEIS');
-    setTimeout(()=>vSet('idle'),6000);document.querySelector('[data-view="friday"]').click();$('#chatIn').focus();return;}
-  speechSynthesis.cancel();
-  rec=new SR();rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
-  heard='';vSet('listen','');
-  rec.onresult=e=>{let fin='',tmp='';for(const r of e.results){(r.isFinal?fin+=r[0].transcript:tmp+=r[0].transcript);}
-    heard=(fin||tmp).trim();$('#voiceTxt').textContent=heard;
-    clearTimeout(silenceT);silenceT=setTimeout(()=>{try{rec.stop();}catch(_){}} ,1800);};
-  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){convOn=false;vSet('idle','Mikrofon ist blockiert – erlaube es in den Einstellungen (Safari → Mikrofon).','KEIN ZUGRIFF');setTimeout(()=>vSet('idle'),6000);}};
-  rec.onend=async()=>{clearTimeout(silenceT);rec=null;
-    if(vState!=='listen')return;
-    const t=heard;if(!t){vSet('idle');if(convOn)convOn=false;return;}
-    if(localCommand(t))return;
-    vSet('think',t);
-    const ans=await sendChat({voice:true,text:t});
-    if(ans)say(ans,afterTurn);else if(vState==='think')vSet('idle');
+  if(!SR){vSet('idle','Spracherkennung geht hier nicht. Tippe ins Chatfeld und nutze die 🎤-Diktiertaste der Tastatur.','HINWEIS');hideHudLater(7000);
+    document.querySelector('[data-view="friday"]').click();setTimeout(()=>$('#chatIn').focus(),300);return;}
+  stopRec();heard='';finished=false;
+  try{speechSynthesis.cancel();}catch(e){}
+  rec=new SR();rec.lang='de-DE';rec.interimResults=true;rec.continuous=true;rec.maxAlternatives=1;
+  vSet('listen','');
+  rec.onresult=e=>{let txt='';for(let i=0;i<e.results.length;i++)txt+=e.results[i][0].transcript;
+    heard=txt.trim();$('#voiceTxt').textContent=heard;
+    clearTimeout(silenceT);silenceT=setTimeout(finish,1600);};   // 1,6 s Pause = fertig
+  rec.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){convOn=false;stopRec();
+      vSet('idle','Mikrofon/Spracherkennung blockiert. iPhone: Einstellungen → Safari → Mikrofon → Erlauben, und Einstellungen → Allgemein → Tastatur → Diktierfunktion an.','KEIN ZUGRIFF');hideHudLater(12000);return;}
+    if(e.error==='no-speech'){finish();return;}
+    if(heard)finish();
   };
-  try{rec.start();}catch(e){vSet('idle');}
+  rec.onend=()=>{if(vState==='listen'&&!finished){if(heard)finish();else{try{rec&&rec.start();}catch(_){finish();}}}};
+  maxT=setTimeout(finish,20000);                                // spätestens nach 20 s
+  try{rec.start();}catch(e){vSet('idle','Mikro konnte nicht starten: '+e.message,'FEHLER');hideHudLater();}
 }
 fab.addEventListener('click',()=>{
-  unlockTTS();
-  if(vState==='listen'){try{rec&&rec.stop();}catch(_){}return;}          // fertig gesprochen
-  if(vState==='talk'){speechSynthesis.cancel();convOn=false;vSet('idle');return;} // unterbrechen
+  if(vState==='listen'){finish();return;}                                   // fertig gesprochen → senden
+  if(vState==='talk'){try{speechSynthesis.cancel();}catch(e){}convOn=false;vSet('idle');return;} // unterbrechen
   if(vState==='think')return;
   convOn=$('#convMode').checked;
-  listen();
+  // iOS: Sprachausgabe muss einmal direkt im Tipp starten → kurzes „Ja?“, danach zuhören
+  if('speechSynthesis' in window){
+    try{speechSynthesis.cancel();}catch(e){}
+    const u=new SpeechSynthesisUtterance('Ja?');u.lang='de-DE';const v=pickVoice();if(v)u.voice=v;u.rate=1.1;
+    let started=false;const go=()=>{if(started)return;started=true;listen();};
+    u.onend=go;u.onerror=go;setTimeout(go,1200);speechSynthesis.speak(u);
+  }else listen();
 });
+$('#voiceSend').addEventListener('click',e=>{e.stopPropagation();finish();});
+$('#voiceCancel').addEventListener('click',e=>{e.stopPropagation();finished=true;convOn=false;stopRec();try{speechSynthesis.cancel();}catch(_){}vSet('idle');});
 $('#convMode').checked=store.get('friday_convmode',true);
 $('#convMode').addEventListener('change',e=>localStorage.setItem('friday_convmode',JSON.stringify(e.target.checked)));
 
