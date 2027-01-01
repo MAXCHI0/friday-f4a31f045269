@@ -237,6 +237,26 @@ textarea{min-height:90px;resize:vertical;}
 .jentry .jd{font-family:var(--font-mono);font-size:9px;color:var(--gold);letter-spacing:1.2px;margin-bottom:5px;}
 .jentry .jt{font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;}
 .empty{font-family:var(--font-mono);font-size:11px;color:var(--muted-soft);padding:14px 0;}
+
+/* ===== FRIDAY: Briefing / Wächter / Chat / Vault ===== */
+.alert{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--hairline-soft);font-size:13.5px;line-height:1.45;}
+.alert .ic{width:22px;flex-shrink:0;text-align:center;}
+.alert.crit{color:#ffb3c1;} .alert.warn{color:#ffd9a0;} .alert.info{color:var(--ink);} .alert.ok{color:var(--live);}
+.alert small{display:block;color:var(--muted);font-family:var(--font-mono);font-size:9.5px;margin-top:2px;}
+#briefText{font-size:14px;line-height:1.65;color:var(--ink);white-space:pre-wrap;}
+.chatlog{max-height:52vh;overflow-y:auto;display:flex;flex-direction:column;gap:10px;margin-bottom:12px;}
+.bub{padding:10px 13px;border-radius:12px;font-size:14px;line-height:1.55;white-space:pre-wrap;max-width:92%;}
+.bub.me{align-self:flex-end;background:var(--accent-dim);border:1px solid var(--accent-soft);}
+.bub.ai{align-self:flex-start;background:var(--glass-2);border:1px solid var(--hairline);}
+.bub.ai .src{display:block;margin-top:8px;font-family:var(--font-mono);font-size:9.5px;color:var(--muted);}
+.row{display:flex;gap:8px;align-items:stretch;}
+.row input[type=text]{flex:1;}
+.hit{padding:11px 2px;border-bottom:1px solid var(--hairline-soft);}
+.hit a{color:var(--accent);text-decoration:none;font-weight:600;font-size:14px;}
+.hit .pth{font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);margin-top:2px;}
+.hit .snip{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:5px;}
+.hit mark{background:var(--gold-dim);color:var(--ink);border-radius:2px;padding:0 2px;}
+.tab-pill .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff8fa3;margin-left:5px;vertical-align:middle;}
 </style>
 </head>
 <body>
@@ -253,6 +273,12 @@ textarea{min-height:90px;resize:vertical;}
     <span id="metaUpdated">Lade Daten …</span>
     <span class="sep">·</span>
     <span class="sync-pill" id="syncPill" title="Geräte-Sync">SYNC: AUS</span>
+  </div>
+
+  <div id="keyBanner" style="display:none;border:1px solid rgba(255,143,163,.45);background:rgba(255,143,163,.08);padding:16px;border-radius:2px;margin:-14px 0 22px;">
+    <div style="font-family:var(--font-display);font-style:italic;font-size:17px;margin-bottom:6px;">🔐 Daten-Schlüssel fehlt</div>
+    <div style="font-size:13px;color:var(--muted);line-height:1.5;margin-bottom:12px;">Deine Daten sind jetzt verschlüsselt. Öffne einmal deinen FRIDAY-Schlüssel-Link (oder scanne den QR-Code) – oder füge den Schlüssel hier ein.</div>
+    <button class="btn primary" id="keyBannerBtn" style="font-size:11px;padding:13px 22px;">🔑 SCHLÜSSEL EINFÜGEN</button>
   </div>
 
   <div id="syncBanner" style="display:none;border:1px solid var(--gold-soft);background:var(--gold-dim);padding:16px 16px;border-radius:2px;margin:-14px 0 22px;">
@@ -280,6 +306,12 @@ textarea{min-height:90px;resize:vertical;}
       <div class="grid" id="todayGrid"></div>
     </div>
     <div class="panel">
+      <h2>Wächter</h2>
+      <div class="sub">Automatische Hinweise</div>
+      <button class="btn primary" id="homeBrief" style="margin-bottom:10px;">🔊 BRIEFING VORLESEN</button>
+      <div id="homeWatch"><div class="empty">—</div></div>
+    </div>
+    <div class="panel">
       <h2>Weltnachrichten</h2>
       <div class="sub">Das Wichtigste in Kürze</div>
       <div id="homeNews" class="empty">—</div>
@@ -304,6 +336,47 @@ textarea{min-height:90px;resize:vertical;}
       <h2>System-Status</h2>
       <div class="sub">Sind deine Daten aktuell?</div>
       <div id="statusArea"><div class="empty">—</div></div>
+    </div>
+  </section>
+
+  <!-- ============ FRIDAY (KI) ============ -->
+  <section class="view" id="view-friday">
+    <div class="panel">
+      <h2>Briefing</h2>
+      <div class="sub">Dein Tag in 60 Sekunden – zum Vorlesen</div>
+      <div class="row" style="margin-bottom:14px;flex-wrap:wrap;">
+        <button class="btn primary" id="briefPlay">🔊 VORLESEN</button>
+        <button class="btn" id="briefRefresh">↻ NEU ERSTELLEN</button>
+      </div>
+      <div id="briefText" class="empty">Wird erstellt …</div>
+    </div>
+    <div class="panel">
+      <h2>Wächter</h2>
+      <div class="sub">Was gerade Aufmerksamkeit braucht</div>
+      <div id="watchArea"><div class="empty">Prüfe …</div></div>
+    </div>
+    <div class="panel">
+      <h2>Frag FRIDAY</h2>
+      <div class="sub">KI-Chat mit deinen Daten &amp; deinem Vault</div>
+      <div class="chatlog" id="chatLog"></div>
+      <div class="row">
+        <input type="text" id="chatIn" placeholder="z. B. Wie hab ich diese Woche geschlafen?" autocomplete="off">
+        <button class="btn primary" id="chatSend">SENDEN</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-top:10px;font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);">
+        <span id="chatInfo"></span>
+        <span><a href="#" id="chatKeyBtn" style="color:var(--muted);">API-Schlüssel</a> · <a href="#" id="chatClear" style="color:var(--muted);">Verlauf löschen</a></span>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Vault-Recherche</h2>
+      <div class="sub">Volltextsuche in deinen Obsidian-Notizen</div>
+      <div class="row">
+        <input type="text" id="vaultIn" placeholder="z. B. Proctor, Kapillarität, Stahlbeton Bemessung" autocomplete="off">
+        <button class="btn primary" id="vaultGo">SUCHEN</button>
+      </div>
+      <div id="vaultInfo" style="font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);margin-top:8px;"></div>
+      <div id="vaultHits"></div>
     </div>
   </section>
 
@@ -506,6 +579,7 @@ textarea{min-height:90px;resize:vertical;}
 
 <nav class="tabbar">
   <button class="tab-pill active" data-view="home">HOME</button>
+  <button class="tab-pill" data-view="friday" id="fridayTab">FRIDAY</button>
   <button class="tab-pill" data-view="garmin">GARMIN</button>
   <button class="tab-pill" data-view="macros">MAKROS</button>
   <button class="tab-pill" data-view="cal">KALENDER</button>
@@ -529,9 +603,73 @@ const store={
   set(k,v){localStorage.setItem(k,JSON.stringify(v));localStorage.setItem(k+'__ts',Date.now());schedulePush();}
 };
 
+/* FRIDAY-Verschlüsselung v1 (Browser/WebCrypto) */
+const FCRYPT=(()=>{
+  const te=new TextEncoder(),td=new TextDecoder();
+  const b64d=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+  const b64e=u=>{let s='';const a=new Uint8Array(u);for(let i=0;i<a.length;i+=0x8000)s+=String.fromCharCode.apply(null,a.subarray(i,i+0x8000));return btoa(s);};
+  const b64u=s=>b64d(s.replace(/-/g,'+').replace(/_/g,'/')+'='.repeat((4-s.length%4)%4));
+  let cache=null,cacheFor=null;
+  async function keys(k){
+    if(cacheFor===k&&cache)return cache;
+    const raw=b64u(k);if(raw.length!==32)throw new Error('Schlüssel ungültig');
+    const m=await crypto.subtle.importKey('raw',raw,{name:'HMAC',hash:'SHA-256'},false,['sign']);
+    const enc=new Uint8Array(await crypto.subtle.sign('HMAC',m,te.encode('enc')));
+    const mac=new Uint8Array(await crypto.subtle.sign('HMAC',m,te.encode('mac')));
+    cache={aes:await crypto.subtle.importKey('raw',enc,{name:'AES-CBC'},false,['encrypt','decrypt']),
+           hm:await crypto.subtle.importKey('raw',mac,{name:'HMAC',hash:'SHA-256'},false,['sign','verify'])};
+    cacheFor=k;return cache;
+  }
+  async function stream(data,ctor,fmt){return new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(new ctor(fmt))).arrayBuffer());}
+  async function decrypt(obj,k){
+    if(!obj||obj.v!==1)throw new Error('Format');
+    const K=await keys(k);const iv=b64d(obj.iv),ct=b64d(obj.ct),tag=b64d(obj.mac);
+    const joined=new Uint8Array(iv.length+ct.length);joined.set(iv);joined.set(ct,iv.length);
+    if(!await crypto.subtle.verify('HMAC',K.hm,tag,joined))throw new Error('Prüfsumme falsch');
+    const gz=new Uint8Array(await crypto.subtle.decrypt({name:'AES-CBC',iv},K.aes,ct));
+    return JSON.parse(td.decode(await stream(gz,DecompressionStream,'gzip')));
+  }
+  async function encrypt(value,k){
+    const K=await keys(k);const iv=crypto.getRandomValues(new Uint8Array(16));
+    const gz=await stream(te.encode(JSON.stringify(value)),CompressionStream,'gzip');
+    const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-CBC',iv},K.aes,gz));
+    const joined=new Uint8Array(iv.length+ct.length);joined.set(iv);joined.set(ct,iv.length);
+    const tag=await crypto.subtle.sign('HMAC',K.hm,joined);
+    return {v:1,iv:b64e(iv),ct:b64e(ct),mac:b64e(tag)};
+  }
+  return {decrypt,encrypt};
+})();
+
+/* ============ Datenschlüssel (Ende-zu-Ende-Verschlüsselung) ============ */
+(function(){
+  const m=location.hash.match(/key=([A-Za-z0-9_-]{40,})/);
+  if(m){localStorage.setItem('friday_datakey',m[1]);history.replaceState(null,'',location.pathname+location.search);}
+})();
+let dataKey=localStorage.getItem('friday_datakey')||'';
+const DATA={};
+function showKeyBanner(on){const b=$('#keyBanner');if(b)b.style.display=on?'block':'none';}
+async function loadData(name){
+  const r=await fetch('data/'+name+'.enc?v='+Date.now());
+  if(r.ok){
+    if(!dataKey){showKeyBanner(true);throw new Error('NOKEY');}
+    try{const v=await FCRYPT.decrypt(await r.json(),dataKey);DATA[name]=v;showKeyBanner(false);return v;}
+    catch(e){showKeyBanner(true);throw e;}
+  }
+  const r2=await fetch('data/'+name+'.json?v='+Date.now());   // Übergang: alte Klartext-Datei
+  if(!r2.ok)throw new Error('HTTP '+r2.status);
+  const v=await r2.json();DATA[name]=v;return v;
+}
+function askDataKey(){
+  const k=(prompt('FRIDAY-Daten-Schlüssel einfügen:')||'').trim().replace(/^.*key=/,'');
+  if(!k)return;
+  if(!/^[A-Za-z0-9_-]{40,}$/.test(k)){alert('Das sieht nicht wie der Schlüssel aus.');return;}
+  dataKey=k;localStorage.setItem('friday_datakey',k);showKeyBanner(false);refreshAll(true);
+}
+$('#keyBannerBtn').addEventListener('click',askDataKey);
+
 /* ============ Geräte-Sync über GitHub ============ */
 const SYNC_REPO='MAXCHI0/friday-f4a31f045269';
-const SYNC_URL=`https://api.github.com/repos/${SYNC_REPO}/contents/data/state.json`;
+const SYNC_URL=`https://api.github.com/repos/${SYNC_REPO}/contents/data/state.enc`;
 const SYNC_KEYS=['friday_checkins','friday_goals','friday_weekgoals','friday_monthgoals','friday_journal','friday_decisions','friday_body'];
 // Schlüssel aus dem Link (#sync=...) übernehmen — kein manuelles Tippen nötig
 (function(){
@@ -588,7 +726,7 @@ function mergeSection(key,remoteV,remoteTs){
 }
 
 async function pullState(rerender){
-  if(!syncKey)return;
+  if(!syncKey||!dataKey)return;
   try{
     const r=await fetch(SYNC_URL+'?ref=main&v='+Date.now(),{headers:ghHeaders()});
     if(r.status===404){stateSha=null;updateSyncPill('SYNC: AN ✓');schedulePush();return;}
@@ -596,7 +734,8 @@ async function pullState(rerender){
     if(!r.ok)throw new Error('HTTP '+r.status);
     const j=await r.json();
     stateSha=j.sha;
-    const state=JSON.parse(b64dec(j.content));
+    const raw=JSON.parse(b64dec(j.content));
+    const state=raw&&raw.v===1?await FCRYPT.decrypt(raw,dataKey):raw;
     let changed=false;
     for(const k of SYNC_KEYS){
       const sec=(state.sections||{})[k];
@@ -614,7 +753,7 @@ function schedulePush(){
 }
 
 async function pushState(retry){
-  if(!syncKey||pushing)return;
+  if(!syncKey||!dataKey||pushing)return;
   pushing=true;
   try{
     const sections={};
@@ -623,7 +762,7 @@ async function pushState(retry){
       if(v!==null)sections[k]={v,ts:+(localStorage.getItem(k+'__ts')||Date.now())};
     }
     const body={message:'App-Sync '+new Date().toISOString().slice(0,16),
-      content:b64enc(JSON.stringify({updated:new Date().toISOString(),sections}))};
+      content:b64enc(JSON.stringify(await FCRYPT.encrypt({updated:new Date().toISOString(),sections},dataKey)))};
     if(stateSha)body.sha=stateSha;
     const r=await fetch(SYNC_URL,{method:'PUT',headers:ghHeaders(),body:JSON.stringify(body)});
     if(r.status===409||r.status===422){
@@ -645,7 +784,8 @@ async function refreshAll(force){
   PROPOSALS=[];
   try{
     await Promise.all([loadGarmin(),loadMails(),loadCalendar(),loadNews(),pullState()]);
-    renderProposals();
+    await renderProposals();
+    renderWatch();renderBrief();
   }catch(e){}
   if(btn)setTimeout(()=>btn.classList.remove('spinning'),500);
 }
@@ -857,8 +997,7 @@ function renderInsight(){
 
 async function loadGarmin(){
   try{
-    const r=await fetch('data/garmin.json?v='+Date.now());
-    G=await r.json();
+    G=await loadData('garmin');
   }catch(e){$('#metaUpdated').textContent='Garmin-Daten nicht erreichbar';return;}
   noteFreshness('garmin',G.generated);
   renderToday();renderInsight();renderCharts();renderActivities();renderMacros();
@@ -1175,8 +1314,7 @@ $('#saveJournal').addEventListener('click',()=>{
 async function loadMails(){
   let M=null;
   try{
-    const r=await fetch('data/mail.json?v='+Date.now());
-    M=await r.json();
+    M=await loadData('mail');
   }catch(e){$('#mailArea').innerHTML='<div class="empty">Mail-Daten nicht erreichbar.</div>';return;}
   const gen=M.generated?new Date(M.generated):null;
   noteFreshness('mail',M.generated);
@@ -1224,8 +1362,7 @@ function renderHomeNews(items){
 async function loadNews(){
   let D=null;
   try{
-    const r=await fetch('data/news.json?v='+Date.now());
-    D=await r.json();
+    D=await loadData('news');
   }catch(e){$('#newsArea').innerHTML='<div class="empty">Nachrichten nicht erreichbar.</div>';return;}
   const gen=D.generated?new Date(D.generated):null;
   noteFreshness('news',D.generated);
@@ -1280,8 +1417,7 @@ $('#allToggle').addEventListener('click',()=>{
 async function loadCalendar(){
   let C=null;
   try{
-    const r=await fetch('data/calendar.json?v='+Date.now());
-    C=await r.json();
+    C=await loadData('calendar');
   }catch(e){$('#calArea').innerHTML='<div class="empty">Kalender-Daten nicht erreichbar.</div>';return;}
   noteFreshness('cal',C.generated);
   if(!C.events.length){$('#calArea').innerHTML='<div class="empty">Keine Termine in den nächsten 14 Tagen.</div>';return;}
@@ -1302,8 +1438,7 @@ let PROPOSALS=[];
 async function renderProposals(){
   if(!PROPOSALS.length){
     try{
-      const r=await fetch('data/proposals.json?v='+Date.now());
-      PROPOSALS=(await r.json()).proposals||[];
+      PROPOSALS=(await loadData('proposals')).proposals||[];
     }catch(e){$('#proposalArea').innerHTML='<div class="empty">Keine Vorschläge verfügbar.</div>';return;}
   }
   const dec=store.get('friday_decisions',{});
@@ -1702,10 +1837,222 @@ function startNexus(){
 }
 
 /* ============ Start ============ */
-loadGarmin();loadMails();loadCalendar();loadNews();renderProposals();startNexus();loadCheckin();renderStreak();renderGoals();
+Promise.allSettled([loadGarmin(),loadMails(),loadCalendar(),loadNews(),renderProposals()]).then(()=>{renderWatch();renderBrief();});startNexus();loadCheckin();renderStreak();renderGoals();
 renderList('friday_weekgoals','#weekGoals');renderList('friday_monthgoals','#monthGoals');renderJournal();renderMacros();
 updateSyncPill();pullState();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+/* ================================================================
+   FRIDAY-Funktionen: Wächter · Briefing (Sprache) · Chat · Vault
+   ================================================================ */
+const W_ICON={crit:'⛔',warn:'⚠️',info:'ℹ️',ok:'✅'};
+function gDays(){return G&&G.wellness?Object.keys(G.wellness).sort():[];}
+function gLast(key){const d=gDays();for(let i=d.length-1;i>=0;i--){const v=G.wellness[d[i]][key];if(v!=null)return v;}return null;}
+function gAvg(key,n){const d=gDays().slice(-n-1,-1);const v=d.map(x=>G.wellness[x][key]).filter(x=>x!=null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;}
+function hoursAgo(iso){return iso?(Date.now()-new Date(iso).getTime())/3600000:Infinity;}
+function calEvents(){return ((DATA.calendar||{}).events||[]).map(e=>({...e,_s:new Date(e.start)})).sort((a,b)=>a._s-b._s);}
+function fmtT(d){return d.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'});}
+function sameDay(a,b){return a.toDateString()===b.toDateString();}
+
+function watchRules(){
+  const A=[];const now=new Date();
+  // 1) Datenfrische
+  if(G){const h=hoursAgo(G.generated);if(h>26)A.push({l:'crit',t:'Garmin-Daten veraltet',d:`Letzter Sync vor ${Math.round(h)} Std – läuft der Mac-Job?`});}
+  const M=DATA.mail;if(M){const h=hoursAgo(M.generated);if(h>6)A.push({l:'warn',t:'Mail-Abruf hängt',d:`Letzter Abruf vor ${h<48?Math.round(h)+' Std':Math.round(h/24)+' Tagen'} – evtl. App-Passwort abgelaufen.`});}
+  const C=DATA.calendar;if(C){const h=hoursAgo(C.generated);if(h>6)A.push({l:'warn',t:'Kalender-Abruf hängt',d:`Letzter Abruf vor ${Math.round(h)} Std.`});}
+  // 2) Körper
+  if(G&&G.wellness){
+    const bb=gLast('bodyBatteryMostRecentValue');
+    if(bb!=null&&bb<25)A.push({l:'warn',t:`Body Battery nur ${bb}`,d:'Heute lieber locker machen, früh ins Bett.'});
+    const sl=gLast('sleepSeconds');
+    if(sl!=null&&sl<6*3600)A.push({l:'warn',t:`Nur ${(sl/3600).toFixed(1)} h Schlaf`,d:'Unter 6 h – Konzentration & Regeneration leiden.'});
+    const rhr=gLast('restingHeartRate'),rAvg=gAvg('restingHeartRate',7);
+    if(rhr&&rAvg&&rhr-rAvg>=5)A.push({l:'warn',t:`Ruhepuls erhöht (${rhr} statt Ø ${Math.round(rAvg)})`,d:'Kann auf Infekt, Stress oder zu wenig Erholung hindeuten.'});
+    const st=gLast('averageStressLevel');
+    if(st!=null&&st>=50)A.push({l:'warn',t:`Stress hoch (Ø ${st})`,d:'Kurze Pause, Spaziergang oder Atemübung einbauen.'});
+    const tr=gLast('trainingReadiness');
+    if(tr!=null&&tr>=75)A.push({l:'ok',t:`Training Readiness ${tr}`,d:'Guter Tag für eine harte Einheit.'});
+    const steps=gLast('totalSteps'),goal=gLast('dailyStepGoal');
+    if(now.getHours()>=18&&steps!=null&&goal&&steps<goal*0.6)A.push({l:'info',t:`Erst ${steps.toLocaleString('de-DE')} Schritte`,d:`Ziel ${goal.toLocaleString('de-DE')} – noch eine Runde raus?`});
+  }
+  // 3) Termine
+  const ev=calEvents().filter(e=>e._s>now&&e._s-now<36*3600000&&!e.allDay);
+  ev.slice(0,3).forEach(e=>{const inH=(e._s-now)/3600000;
+    A.push({l:inH<2?'warn':'info',t:`${sameDay(e._s,now)?'Heute':'Morgen'} ${fmtT(e._s)}: ${e.title}`,d:(e.location||e.calendar||'')+(inH<2?` · in ${Math.max(1,Math.round(inH*60))} Min`:'')});});
+  // 4) Uni-Mails & Vorschläge
+  if(M&&M.accounts){const u=M.accounts.find(a=>/FH|UNI/i.test(a.label));
+    if(u&&u.unread>0)A.push({l:'info',t:`${u.unread} ungelesene Uni-Mail${u.unread>1?'s':''}`,d:(u.messages.find(m=>!m.read)||{}).subject||''});}
+  const dec=store.get('friday_decisions',{});
+  const open=(PROPOSALS||[]).filter(p=>!dec[p.id]&&p.date>=todayISO());
+  if(open.length)A.push({l:'info',t:`${open.length} Termin-Vorschlag${open.length>1?'e':''} offen`,d:'Im Kalender-Reiter bestätigen oder ablehnen.'});
+  const order={crit:0,warn:1,info:2,ok:3};
+  return A.sort((a,b)=>order[a.l]-order[b.l]);
+}
+function alertHTML(a){return `<div class="alert ${a.l}"><span class="ic">${W_ICON[a.l]}</span><div>${esc(a.t)}${a.d?`<small>${esc(a.d)}</small>`:''}</div></div>`;}
+function renderWatch(){
+  const A=watchRules();
+  const all=A.length?A.map(alertHTML).join(''):'<div class="alert ok"><span class="ic">✅</span><div>Alles im grünen Bereich.</div></div>';
+  const w=$('#watchArea');if(w)w.innerHTML=all;
+  const h=$('#homeWatch');if(h)h.innerHTML=A.length?A.slice(0,4).map(alertHTML).join(''):'<div class="alert ok"><span class="ic">✅</span><div>Alles im grünen Bereich.</div></div>';
+  const tab=$('#fridayTab');if(tab)tab.innerHTML='FRIDAY'+(A.some(a=>a.l==='crit'||a.l==='warn')?'<span class="dot"></span>':'');
+}
+
+/* ---------- Briefing ---------- */
+function buildBrief(){
+  const now=new Date(),hr=now.getHours();
+  const gruss=hr<11?'Guten Morgen':hr<18?'Moin':'Guten Abend';
+  const P=[];
+  P.push(`${gruss}, Määäx. Heute ist ${now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long'})}.`);
+  if(G&&G.wellness){
+    const sl=gLast('sleepSeconds'),sc=gLast('sleepScore'),bb=gLast('bodyBatteryMostRecentValue'),tr=gLast('trainingReadiness'),rhr=gLast('restingHeartRate');
+    let s=[];
+    if(sl)s.push(`Du hast ${String((sl/3600).toFixed(1)).replace('.',',')} Stunden geschlafen${sc?`, Schlafscore ${sc}`:''}`);
+    if(bb!=null)s.push(`Body Battery steht bei ${bb}`);
+    if(tr!=null)s.push(`Training Readiness ${tr}`);
+    if(rhr)s.push(`Ruhepuls ${rhr}`);
+    if(s.length)P.push(s.join('. ')+'.');
+  }
+  const ev=calEvents();
+  const today=ev.filter(e=>sameDay(e._s,now)&&(e.allDay||e._s>now));
+  const tom=new Date(now.getTime()+86400000);
+  const tomorrow=ev.filter(e=>sameDay(e._s,tom));
+  const evTxt=e=>e.allDay?e.title:`${fmtT(e._s)} Uhr ${e.title}`;
+  if(today.length)P.push(`Heute noch: ${today.slice(0,4).map(evTxt).join('; ')}.`);else P.push('Heute stehen keine weiteren Termine an.');
+  if(tomorrow.length)P.push(`Morgen: ${tomorrow.slice(0,3).map(evTxt).join('; ')}.`);
+  const M=DATA.mail;
+  if(M&&M.accounts){const u=M.accounts.find(a=>/FH|UNI/i.test(a.label));
+    if(u){const un=u.messages.filter(m=>!m.read).slice(0,2).map(m=>m.subject);
+      P.push(u.unread?`${u.unread} ungelesene Uni-Mail${u.unread>1?'s':''}${un.length?', zum Beispiel: '+un.join('; '):''}.`:'Keine ungelesenen Uni-Mails.');}}
+  const W=watchRules().filter(a=>a.l==='crit'||a.l==='warn').filter(a=>!/^(Heute|Morgen) \d/.test(a.t));
+  if(W.length)P.push('Achtung: '+W.slice(0,3).map(a=>a.t).join('; ')+'.');
+  const N=(DATA.news||{}).items||[];
+  if(N.length)P.push('Die Nachrichten: '+N.slice(0,3).map(n=>n.title).join('. ')+'.');
+  P.push('Das war dein Briefing. Pack es an.');
+  return P.join('\n\n');
+}
+function renderBrief(){const el=$('#briefText');if(!el)return;el.className='';el.textContent=buildBrief();}
+let speaking=false;
+function pickVoice(){
+  const v=speechSynthesis.getVoices().filter(v=>/^de/i.test(v.lang));
+  const pref=['Anna (Premium)','Anna (Enhanced)','Helena','Petra','Google Deutsch','Anna','Markus','Yannick'];
+  for(const p of pref){const f=v.find(x=>x.name.includes(p));if(f)return f;}
+  return v[0]||null;
+}
+function speakBrief(){
+  if(!('speechSynthesis' in window)){alert('Dein Browser kann nicht vorlesen.');return;}
+  const btns=[$('#briefPlay'),$('#homeBrief')];
+  if(speaking){speechSynthesis.cancel();speaking=false;btns.forEach(b=>b&&(b.textContent=b.id==='homeBrief'?'🔊 BRIEFING VORLESEN':'🔊 VORLESEN'));return;}
+  const txt=buildBrief();renderBrief();
+  speechSynthesis.cancel();
+  const parts=txt.split(/\n\n/);const voice=pickVoice();
+  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p.replace(/Määäx/g,'Max'));u.lang='de-DE';if(voice)u.voice=voice;u.rate=1.02;
+    if(i===parts.length-1)u.onend=()=>{speaking=false;btns.forEach(b=>b&&(b.textContent=b.id==='homeBrief'?'🔊 BRIEFING VORLESEN':'🔊 VORLESEN'));};
+    speechSynthesis.speak(u);});
+  speaking=true;btns.forEach(b=>b&&(b.textContent='⏹ STOPP'));
+}
+if('speechSynthesis' in window)speechSynthesis.onvoiceschanged=()=>{};
+$('#briefPlay').addEventListener('click',speakBrief);
+$('#homeBrief').addEventListener('click',speakBrief);
+$('#briefRefresh').addEventListener('click',()=>refreshAll(true));
+
+/* ---------- Vault ---------- */
+let VAULT=null,vaultLoading=null;
+async function ensureVault(){
+  if(VAULT)return VAULT;
+  if(!vaultLoading)vaultLoading=loadData('vault').then(v=>{VAULT=v;
+    VAULT.notes.forEach(n=>{n._l=(n.t+'\n'+n.x).toLowerCase();n._t=n.t.toLowerCase();});
+    $('#vaultInfo').textContent=`${VAULT.notes.length} Notizen · Stand ${new Date(VAULT.generated).toLocaleString('de-DE',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}`;
+    return VAULT;}).catch(e=>{vaultLoading=null;throw e;});
+  return vaultLoading;
+}
+const STOP=new Set('der die das und oder ein eine einer eines ist sind wie was wer wo wann warum mit von für auf im in am an zu zum zur den dem des bei nach über unter aus ich du mir mich mein meine hab habe hat kann soll wird werden nicht auch noch mal bitte erklär erkläre erklären zeig sag gib'.split(' '));
+function terms(q){return [...new Set(q.toLowerCase().normalize('NFC').split(/[^a-zäöüß0-9]+/).filter(w=>w.length>2&&!STOP.has(w)))];}
+function searchVault(q,k){
+  const T=terms(q);if(!T.length||!VAULT)return [];
+  const res=[];
+  for(const n of VAULT.notes){
+    let s=0,hitAll=true;
+    for(const t of T){let c=0,i=-1;while((i=n._l.indexOf(t,i+1))!==-1&&c<40)c++;
+      if(!c)hitAll=false;s+=Math.log(1+c)+(n._t.includes(t)?3:0);}
+    if(s>0)res.push({n,s:s*(hitAll?1.6:1)/Math.log(8+n.x.length/800)});
+  }
+  return res.sort((a,b)=>b.s-a.s).slice(0,k||8);
+}
+function snippet(n,T,len){
+  len=len||220;const l=n._l;let pos=-1;
+  for(const t of T){pos=l.indexOf(t,n.t.length);if(pos>=0)break;}
+  const st=Math.max(0,(pos<0?n.t.length:pos)-len/3);
+  return n.x.slice(Math.max(0,st-n.t.length-1),Math.max(0,st-n.t.length-1)+len).replace(/\s+/g,' ');
+}
+function obsLink(n){return 'obsidian://open?vault='+encodeURIComponent(VAULT.vault||'Obsidian Vault')+'&file='+encodeURIComponent(n.p.replace(/\.md$/,''));}
+async function doVaultSearch(){
+  const q=$('#vaultIn').value.trim();if(!q)return;
+  const el=$('#vaultHits');el.innerHTML='<div class="empty">Suche …</div>';
+  try{await ensureVault();}catch(e){el.innerHTML='<div class="empty">Vault-Index nicht verfügbar ('+esc(e.message)+').</div>';return;}
+  const T=terms(q),R=searchVault(q,10);
+  if(!R.length){el.innerHTML='<div class="empty">Nichts gefunden.</div>';return;}
+  const re=new RegExp('('+T.map(t=>t.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')','gi');
+  el.innerHTML=R.map(({n})=>`<div class="hit"><a href="${obsLink(n)}">${esc(n.t)}</a><div class="pth">${esc(n.p)}</div><div class="snip">${esc(snippet(n,T)).replace(re,'<mark>$1</mark>')} …</div></div>`).join('');
+}
+$('#vaultGo').addEventListener('click',doVaultSearch);
+$('#vaultIn').addEventListener('keydown',e=>{if(e.key==='Enter')doVaultSearch();});
+
+/* ---------- Frag FRIDAY (Claude API, Schlüssel bleibt auf dem Gerät) ---------- */
+const CHAT_MODEL='claude-sonnet-5-5';
+let chatHist=[];
+function apiKey(){return localStorage.getItem('friday_anthropic_key')||'';}
+function askApiKey(){
+  const k=(prompt('Anthropic-API-Schlüssel einfügen (console.anthropic.com → API Keys). Er wird nur auf diesem Gerät gespeichert:')||'').trim();
+  if(k){localStorage.setItem('friday_anthropic_key',k);chatInfo();}
+}
+function chatInfo(){$('#chatInfo').textContent=apiKey()?'KI bereit · '+CHAT_MODEL:'Kein API-Schlüssel – tippe rechts auf „API-Schlüssel“';}
+$('#chatKeyBtn').addEventListener('click',e=>{e.preventDefault();askApiKey();});
+$('#chatClear').addEventListener('click',e=>{e.preventDefault();chatHist=[];$('#chatLog').innerHTML='';});
+function bubble(cls,txt,src){const d=document.createElement('div');d.className='bub '+cls;d.textContent=txt;
+  if(src&&src.length){const s=document.createElement('span');s.className='src';s.innerHTML='Quellen: '+src.map(n=>`<a href="${obsLink(n)}" style="color:var(--accent)">${esc(n.t)}</a>`).join(' · ');d.appendChild(s);}
+  $('#chatLog').appendChild(d);$('#chatLog').scrollTop=1e9;return d;}
+function dataContext(){
+  const L=[];const now=new Date();
+  L.push('Jetzt: '+now.toLocaleString('de-DE'));
+  if(G&&G.wellness){const d=gDays().slice(-7);
+    L.push('GARMIN letzte 7 Tage (Datum: Schlaf h, Schlafscore, Ruhepuls, HRV, BodyBattery max/aktuell, Stress Ø, Schritte, Readiness):');
+    d.forEach(x=>{const w=G.wellness[x];L.push(`${x}: ${w.sleepSeconds?(w.sleepSeconds/3600).toFixed(1):'-'}h, ${w.sleepScore??'-'}, ${w.restingHeartRate??'-'}, ${w.hrvLastNightAvg??'-'}, ${w.bodyBatteryHighestValue??'-'}/${w.bodyBatteryMostRecentValue??'-'}, ${w.averageStressLevel??'-'}, ${w.totalSteps??'-'}, ${w.trainingReadiness??'-'}`);});
+    const acts=Object.values(G.activities||{}).sort((a,b)=>(b.startTimeLocal||'').localeCompare(a.startTimeLocal||'')).slice(0,6);
+    if(acts.length){L.push('Letzte Aktivitäten:');acts.forEach(a=>L.push(`${a.startTimeLocal}: ${a.activityName||a.activityType||''} ${a.distance?(a.distance/1000).toFixed(1)+' km':''} ${a.duration?Math.round(a.duration/60)+' min':''}`));}
+  }
+  const ev=calEvents().filter(e=>e._s>new Date(now.getTime()-3600000)).slice(0,15);
+  if(ev.length){L.push('KALENDER (kommend):');ev.forEach(e=>L.push(`${e._s.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}: ${e.title}${e.location?' @ '+e.location:''}`));}
+  const M=DATA.mail;if(M&&M.accounts)M.accounts.forEach(a=>{L.push(`MAILS ${a.label} (${a.unread} ungelesen):`);a.messages.slice(0,8).forEach(m=>L.push(`${m.read?'':'[NEU] '}${m.date?.slice(0,10)||''} ${m.sender}: ${m.subject}`));});
+  const N=(DATA.news||{}).items||[];if(N.length){L.push('NEWS:');N.slice(0,6).forEach(n=>L.push('- '+n.title));}
+  const W=watchRules();if(W.length){L.push('WÄCHTER-HINWEISE:');W.forEach(a=>L.push(`- [${a.l}] ${a.t} ${a.d||''}`));}
+  return L.join('\n');
+}
+async function sendChat(){
+  const q=$('#chatIn').value.trim();if(!q)return;
+  if(!apiKey()){askApiKey();if(!apiKey())return;}
+  $('#chatIn').value='';bubble('me',q);
+  const wait=bubble('ai','…');
+  let hits=[];
+  try{await ensureVault();hits=searchVault(q,6);}catch(e){}
+  const T=terms(q);
+  const vaultCtx=hits.map(({n},i)=>`[V${i+1}] ${n.t} (${n.p})\n${n.x.slice(0,2600)}`).join('\n\n---\n\n');
+  const system=`Du bist FRIDAY, der persönliche Assistent von Määäx (Max): Zimmergeselle, studiert Bauingenieurwesen an der FH Aachen. Antworte auf Deutsch, locker aber klar, kompakt und zahlenorientiert. Bei Formeln: erst was zu tun ist, dann warum, dann jede Variable erklären; Brücken zum Zimmerer-Handwerk sind willkommen. Markiere deutlich, was aus seinem Vault kommt ([V1], [V2] …) und was Allgemeinwissen ist. Erfinde keine Daten. Schließe mit einer kurzen Zusammenfassung.\n\n=== SEINE AKTUELLEN DATEN ===\n${dataContext()}\n\n=== PASSENDE NOTIZEN AUS SEINEM OBSIDIAN-VAULT ===\n${vaultCtx||'(keine Treffer)'}`;
+  chatHist.push({role:'user',content:q});
+  try{
+    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
+      headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:CHAT_MODEL,max_tokens:1500,system,messages:chatHist.slice(-12)})});
+    const j=await r.json();
+    if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
+    const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
+    chatHist.push({role:'assistant',content:txt});
+    wait.remove();bubble('ai',txt,hits.map(h=>h.n).filter((n,i)=>txt.includes('[V'+(i+1)+']')));
+  }catch(e){chatHist.pop();wait.textContent='Fehler: '+e.message+(/auth|key|401/i.test(e.message)?' – API-Schlüssel prüfen.':'');}
+}
+$('#chatSend').addEventListener('click',sendChat);
+$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+chatInfo();
+document.querySelector('[data-view="friday"]').addEventListener('click',()=>{renderWatch();renderBrief();ensureVault().catch(()=>{});});
+
 </script>
 </body>
 </html>
