@@ -257,6 +257,20 @@ textarea{min-height:90px;resize:vertical;}
 .hit .snip{font-size:12.5px;color:var(--muted);line-height:1.5;margin-top:5px;}
 .hit mark{background:var(--gold-dim);color:var(--ink);border-radius:2px;padding:0 2px;}
 .tab-pill .dot{display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff8fa3;margin-left:5px;vertical-align:middle;}
+
+/* ===== Sprachmodus ===== */
+#micFab{position:fixed;right:16px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:45;width:62px;height:62px;border-radius:50%;
+  border:1px solid var(--accent-soft);background:radial-gradient(circle at 35% 30%,#1d3a6e,#071226 70%);color:var(--accent);font-size:26px;
+  box-shadow:0 0 0 0 rgba(143,180,255,.5),0 8px 28px rgba(0,0,0,.55);cursor:pointer;display:flex;align-items:center;justify-content:center;}
+#micFab.listen{color:#fff;border-color:#8fb4ff;animation:micPulse 1.3s ease-out infinite;background:radial-gradient(circle at 35% 30%,#3a6fd1,#0b1d40 70%);}
+#micFab.think{animation:micSpin 1s linear infinite;}
+#micFab.talk{color:var(--live);border-color:var(--live);animation:micPulse 1.8s ease-out infinite;}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(143,180,255,.55),0 8px 28px rgba(0,0,0,.55)}100%{box-shadow:0 0 0 22px rgba(143,180,255,0),0 8px 28px rgba(0,0,0,.55)}}
+@keyframes micSpin{to{transform:rotate(360deg)}}
+#voiceHud{position:fixed;left:12px;right:90px;bottom:calc(84px + env(safe-area-inset-bottom));z-index:44;display:none;
+  background:rgba(7,18,38,.92);border:1px solid var(--hairline);border-radius:14px;padding:10px 14px;font-size:13.5px;line-height:1.45;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);}
+#voiceHud .st{font-family:var(--font-mono);font-size:9px;letter-spacing:1.6px;color:var(--accent);margin-bottom:3px;}
+#voiceHud.on{display:block;}
 </style>
 </head>
 <body>
@@ -365,6 +379,7 @@ textarea{min-height:90px;resize:vertical;}
       </div>
       <div style="display:flex;justify-content:space-between;margin-top:10px;font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);">
         <span id="chatInfo"></span>
+        <label style="cursor:pointer;"><input type="checkbox" id="convMode" style="vertical-align:middle;"> GESPRÄCHSMODUS</label>
         <span><a href="#" id="chatKeyBtn" style="color:var(--muted);">API-Schlüssel</a> · <a href="#" id="chatClear" style="color:var(--muted);">Verlauf löschen</a></span>
       </div>
     </div>
@@ -577,6 +592,8 @@ textarea{min-height:90px;resize:vertical;}
   </section>
 </div>
 
+<button id="micFab" aria-label="Mit FRIDAY sprechen" title="Mit FRIDAY sprechen">🎙</button>
+<div id="voiceHud"><div class="st" id="voiceSt">HÖRE ZU …</div><div id="voiceTxt"></div></div>
 <nav class="tabbar">
   <button class="tab-pill active" data-view="home">HOME</button>
   <button class="tab-pill" data-view="friday" id="fridayTab">FRIDAY</button>
@@ -2026,32 +2043,97 @@ function dataContext(){
   const W=watchRules();if(W.length){L.push('WÄCHTER-HINWEISE:');W.forEach(a=>L.push(`- [${a.l}] ${a.t} ${a.d||''}`));}
   return L.join('\n');
 }
-async function sendChat(){
-  const q=$('#chatIn').value.trim();if(!q)return;
-  if(!apiKey()){askApiKey();if(!apiKey())return;}
+async function sendChat(arg){
+  const voice=arg&&arg.voice;
+  const q=(voice?arg.text:$('#chatIn').value).trim();if(!q)return null;
+  if(!apiKey()){if(voice){say('Mir fehlt noch dein API-Schlüssel. Tippe im FRIDAY-Reiter auf API-Schlüssel.');return null;}askApiKey();if(!apiKey())return null;}
   $('#chatIn').value='';bubble('me',q);
   const wait=bubble('ai','…');
   let hits=[];
   try{await ensureVault();hits=searchVault(q,6);}catch(e){}
   const T=terms(q);
   const vaultCtx=hits.map(({n},i)=>`[V${i+1}] ${n.t} (${n.p})\n${n.x.slice(0,2600)}`).join('\n\n---\n\n');
-  const system=`Du bist FRIDAY, der persönliche Assistent von Määäx (Max): Zimmergeselle, studiert Bauingenieurwesen an der FH Aachen. Antworte auf Deutsch, locker aber klar, kompakt und zahlenorientiert. Bei Formeln: erst was zu tun ist, dann warum, dann jede Variable erklären; Brücken zum Zimmerer-Handwerk sind willkommen. Markiere deutlich, was aus seinem Vault kommt ([V1], [V2] …) und was Allgemeinwissen ist. Erfinde keine Daten. Schließe mit einer kurzen Zusammenfassung.\n\n=== SEINE AKTUELLEN DATEN ===\n${dataContext()}\n\n=== PASSENDE NOTIZEN AUS SEINEM OBSIDIAN-VAULT ===\n${vaultCtx||'(keine Treffer)'}`;
+  const system=`Du bist FRIDAY, der persönliche Assistent von Määäx (Max): Zimmergeselle, studiert Bauingenieurwesen an der FH Aachen. Antworte auf Deutsch, locker aber klar, kompakt und zahlenorientiert. Bei Formeln: erst was zu tun ist, dann warum, dann jede Variable erklären; Brücken zum Zimmerer-Handwerk sind willkommen. Markiere deutlich, was aus seinem Vault kommt ([V1], [V2] …) und was Allgemeinwissen ist. Erfinde keine Daten. Schließe mit einer kurzen Zusammenfassung.${voice?' WICHTIG – SPRACHMODUS: Deine Antwort wird vorgelesen. Antworte wie im Gespräch in 2–5 kurzen Sätzen, ohne Listen, Tabellen, Markdown, Emojis oder Quellen-Kürzel; Zahlen ausgeschrieben sprechbar (z. B. 5,6 Stunden). Keine Abschluss-Zusammenfassung.':''}\n\n=== SEINE AKTUELLEN DATEN ===\n${dataContext()}\n\n=== PASSENDE NOTIZEN AUS SEINEM OBSIDIAN-VAULT ===\n${vaultCtx||'(keine Treffer)'}`;
   chatHist.push({role:'user',content:q});
   try{
     const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
       headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:CHAT_MODEL,max_tokens:1500,system,messages:chatHist.slice(-12)})});
+      body:JSON.stringify({model:CHAT_MODEL,max_tokens:voice?400:1500,system,messages:chatHist.slice(-12)})});
     const j=await r.json();
     if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
     const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
     chatHist.push({role:'assistant',content:txt});
     wait.remove();bubble('ai',txt,hits.map(h=>h.n).filter((n,i)=>txt.includes('[V'+(i+1)+']')));
-  }catch(e){chatHist.pop();wait.textContent='Fehler: '+e.message+(/auth|key|401/i.test(e.message)?' – API-Schlüssel prüfen.':'');}
+    return txt;
+  }catch(e){chatHist.pop();const m='Fehler: '+e.message+(/auth|key|401/i.test(e.message)?' – API-Schlüssel prüfen.':'');wait.textContent=m;
+    if(voice)say(/auth|key|401/i.test(e.message)?'Dein API-Schlüssel funktioniert nicht.':'Da ist was schiefgelaufen. Versuch es nochmal.');return null;}
 }
-$('#chatSend').addEventListener('click',sendChat);
+$('#chatSend').addEventListener('click',()=>sendChat());
 $('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
 chatInfo();
 document.querySelector('[data-view="friday"]').addEventListener('click',()=>{renderWatch();renderBrief();ensureVault().catch(()=>{});});
+
+
+/* ================= SPRACHMODUS: mit FRIDAY reden ================= */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,vState='idle',convOn=false,heard='',silenceT=null;
+const fab=$('#micFab'),hud=$('#voiceHud');
+function vSet(s,txt,st){vState=s;fab.className=s==='idle'?'':s;
+  if(s==='idle'&&!txt){hud.classList.remove('on');return;}
+  hud.classList.add('on');$('#voiceSt').textContent=st||({listen:'HÖRE ZU …',think:'DENKE NACH …',talk:'FRIDAY SPRICHT'}[s]||'');
+  if(txt!=null)$('#voiceTxt').textContent=txt;}
+function clean4speech(t){return t.replace(/\[V\d+\]/g,'').replace(/[*_#`>|]/g,'').replace(/\p{Extended_Pictographic}/gu,'')
+  .replace(/Määäx/g,'Max').replace(/(\d)\.(\d)/g,'$1,$2').replace(/\n+/g,' ').trim();}
+function say(text,onEnd){
+  if(!('speechSynthesis' in window)){onEnd&&onEnd();return;}
+  speechSynthesis.cancel();
+  const parts=clean4speech(text).match(/[^.!?]+[.!?]*/g)||[text];const v=pickVoice();
+  vSet('talk',text);
+  parts.forEach((p,i)=>{const u=new SpeechSynthesisUtterance(p.trim());u.lang='de-DE';if(v)u.voice=v;u.rate=1.04;
+    if(i===parts.length-1){u.onend=()=>{vSet('idle');onEnd&&onEnd();};u.onerror=u.onend;}
+    speechSynthesis.speak(u);});
+}
+function unlockTTS(){try{const u=new SpeechSynthesisUtterance(' ');u.volume=0;speechSynthesis.speak(u);}catch(e){}}
+// Befehle, die ohne KI sofort gehen
+function localCommand(t){
+  const s=t.toLowerCase();
+  if(/^(stopp?|stop|danke|tschüss|ende|ruhe|pause)\b/.test(s)){convOn=false;say('Alles klar. Bis später.');return true;}
+  if(/briefing|tagesüberblick|was steht (heute )?an|lagebericht/.test(s)){say(buildBrief(),afterTurn);return true;}
+  if(/wächter|warnungen|gibt es probleme|status/.test(s)){const A=watchRules();
+    say(A.length?'Ich habe '+A.length+' Hinweise. '+A.slice(0,4).map(a=>a.t).join('. ')+'.':'Alles im grünen Bereich.',afterTurn);return true;}
+  return false;
+}
+function afterTurn(){if(convOn)setTimeout(()=>{if(convOn&&vState==='idle')listen();},450);}
+function listen(){
+  if(!SR){vSet('idle','Spracherkennung wird hier nicht unterstützt. Tipp: Nutze im Chatfeld die Diktier-Taste 🎤 deiner Tastatur.','HINWEIS');
+    setTimeout(()=>vSet('idle'),6000);document.querySelector('[data-view="friday"]').click();$('#chatIn').focus();return;}
+  speechSynthesis.cancel();
+  rec=new SR();rec.lang='de-DE';rec.interimResults=true;rec.continuous=false;rec.maxAlternatives=1;
+  heard='';vSet('listen','');
+  rec.onresult=e=>{let fin='',tmp='';for(const r of e.results){(r.isFinal?fin+=r[0].transcript:tmp+=r[0].transcript);}
+    heard=(fin||tmp).trim();$('#voiceTxt').textContent=heard;
+    clearTimeout(silenceT);silenceT=setTimeout(()=>{try{rec.stop();}catch(_){}} ,1800);};
+  rec.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'){convOn=false;vSet('idle','Mikrofon ist blockiert – erlaube es in den Einstellungen (Safari → Mikrofon).','KEIN ZUGRIFF');setTimeout(()=>vSet('idle'),6000);}};
+  rec.onend=async()=>{clearTimeout(silenceT);rec=null;
+    if(vState!=='listen')return;
+    const t=heard;if(!t){vSet('idle');if(convOn)convOn=false;return;}
+    if(localCommand(t))return;
+    vSet('think',t);
+    const ans=await sendChat({voice:true,text:t});
+    if(ans)say(ans,afterTurn);else if(vState==='think')vSet('idle');
+  };
+  try{rec.start();}catch(e){vSet('idle');}
+}
+fab.addEventListener('click',()=>{
+  unlockTTS();
+  if(vState==='listen'){try{rec&&rec.stop();}catch(_){}return;}          // fertig gesprochen
+  if(vState==='talk'){speechSynthesis.cancel();convOn=false;vSet('idle');return;} // unterbrechen
+  if(vState==='think')return;
+  convOn=$('#convMode').checked;
+  listen();
+});
+$('#convMode').checked=store.get('friday_convmode',true);
+$('#convMode').addEventListener('change',e=>localStorage.setItem('friday_convmode',JSON.stringify(e.target.checked)));
 
 </script>
 </body>

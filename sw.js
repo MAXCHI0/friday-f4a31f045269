@@ -1,4 +1,4 @@
-const SHELL = 'friday-shell-v33';
+const SHELL = 'friday-shell-v34';
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(['.', 'index.html', 'manifest.webmanifest'])));
