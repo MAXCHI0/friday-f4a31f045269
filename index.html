@@ -370,18 +370,12 @@ textarea{min-height:90px;resize:vertical;}
       <div id="watchArea"><div class="empty">Prüfe …</div></div>
     </div>
     <div class="panel">
-      <h2>Frag FRIDAY</h2>
-      <div class="sub">KI-Chat mit deinen Daten &amp; deinem Vault</div>
-      <div class="chatlog" id="chatLog"></div>
-      <div class="row">
-        <input type="text" id="chatIn" placeholder="z. B. Wie hab ich diese Woche geschlafen?" autocomplete="off">
-        <button class="btn primary" id="chatSend">SENDEN</button>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-top:10px;font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);">
-        <span id="chatInfo"></span>
-        <label style="cursor:pointer;"><input type="checkbox" id="convMode" style="vertical-align:middle;"> GESPRÄCHSMODUS</label>
-        <span><a href="#" id="chatKeyBtn" style="color:var(--muted);">API-Schlüssel</a> · <a href="#" id="chatClear" style="color:var(--muted);">Verlauf löschen</a></span>
-      </div>
+      <h2>Mit FRIDAY reden</h2>
+      <div class="sub">Kostenlos · antwortet aus deinen eigenen Daten</div>
+      <div style="font-size:13.5px;line-height:1.6;color:var(--muted);">Tippe unten rechts auf <b style="color:var(--accent)">🎙</b> und frag z. B.:<br>
+      „Wie hab ich geschlafen?“ · „Was steht morgen an?“ · „Nächster Termin?“ · „Hab ich Uni-Mails?“ · „Nachrichten“ · „Briefing“ · „Erklär mir den Proctorversuch“ (sucht in deinem Vault) · „Stopp“</div>
+      <label style="display:block;margin-top:12px;font-family:var(--font-mono);font-size:9.5px;color:var(--muted-soft);cursor:pointer;"><input type="checkbox" id="convMode" style="vertical-align:middle;"> GESPRÄCHSMODUS – nach jeder Antwort weiter zuhören</label>
+      <div class="chatlog" id="chatLog" style="margin-top:12px;"></div>
     </div>
     <div class="panel">
       <h2>Vault-Recherche</h2>
@@ -2028,64 +2022,77 @@ async function doVaultSearch(){
 $('#vaultGo').addEventListener('click',doVaultSearch);
 $('#vaultIn').addEventListener('keydown',e=>{if(e.key==='Enter')doVaultSearch();});
 
-/* ---------- Frag FRIDAY (Claude API, Schlüssel bleibt auf dem Gerät) ---------- */
-const CHAT_MODEL='claude-sonnet-5-5';
-let chatHist=[];
-function apiKey(){return localStorage.getItem('friday_anthropic_key')||'';}
-function askApiKey(){
-  const k=(prompt('Anthropic-API-Schlüssel einfügen (console.anthropic.com → API Keys). Er wird nur auf diesem Gerät gespeichert:')||'').trim();
-  if(k){localStorage.setItem('friday_anthropic_key',k);chatInfo();}
-}
-function chatInfo(){$('#chatInfo').textContent=apiKey()?'KI bereit · '+CHAT_MODEL:'Kein API-Schlüssel – tippe rechts auf „API-Schlüssel“';}
-$('#chatKeyBtn').addEventListener('click',e=>{e.preventDefault();askApiKey();});
-$('#chatClear').addEventListener('click',e=>{e.preventDefault();chatHist=[];$('#chatLog').innerHTML='';});
-function bubble(cls,txt,src){const d=document.createElement('div');d.className='bub '+cls;d.textContent=txt;
-  if(src&&src.length){const s=document.createElement('span');s.className='src';s.innerHTML='Quellen: '+src.map(n=>`<a href="${obsLink(n)}" style="color:var(--accent)">${esc(n.t)}</a>`).join(' · ');d.appendChild(s);}
-  $('#chatLog').appendChild(d);$('#chatLog').scrollTop=1e9;return d;}
-function dataContext(){
-  const L=[];const now=new Date();
-  L.push('Jetzt: '+now.toLocaleString('de-DE'));
-  if(G&&G.wellness){const d=gDays().slice(-7);
-    L.push('GARMIN letzte 7 Tage (Datum: Schlaf h, Schlafscore, Ruhepuls, HRV, BodyBattery max/aktuell, Stress Ø, Schritte, Readiness):');
-    d.forEach(x=>{const w=G.wellness[x];L.push(`${x}: ${w.sleepSeconds?(w.sleepSeconds/3600).toFixed(1):'-'}h, ${w.sleepScore??'-'}, ${w.restingHeartRate??'-'}, ${w.hrvLastNightAvg??'-'}, ${w.bodyBatteryHighestValue??'-'}/${w.bodyBatteryMostRecentValue??'-'}, ${w.averageStressLevel??'-'}, ${w.totalSteps??'-'}, ${w.trainingReadiness??'-'}`);});
-    const acts=Object.values(G.activities||{}).sort((a,b)=>(b.startTimeLocal||'').localeCompare(a.startTimeLocal||'')).slice(0,6);
-    if(acts.length){L.push('Letzte Aktivitäten:');acts.forEach(a=>L.push(`${a.startTimeLocal}: ${a.activityName||a.activityType||''} ${a.distance?(a.distance/1000).toFixed(1)+' km':''} ${a.duration?Math.round(a.duration/60)+' min':''}`));}
+function bubble(cls,txt,note){const d=document.createElement('div');d.className='bub '+cls;d.textContent=txt;
+  if(note){const s=document.createElement('span');s.className='src';s.innerHTML=`Quelle: <a href="${obsLink(note)}" style="color:var(--accent)">${esc(note.t)}</a>`;d.appendChild(s);}
+  const L=$('#chatLog');L.appendChild(d);while(L.children.length>12)L.removeChild(L.firstChild);L.scrollTop=1e9;return d;}
+/* ---------- FRIDAY-Gehirn (kostenlos, offline): beantwortet Fragen aus deinen eigenen Daten ---------- */
+const num=v=>String(v).replace('.',',');
+const WDAY=['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
+function dayWord(d){const n=new Date();const t=new Date(n.getFullYear(),n.getMonth(),n.getDate());const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+  const diff=Math.round((x-t)/86400000);return diff===0?'heute':diff===1?'morgen':diff===2?'übermorgen':diff<7?'am '+WDAY[d.getDay()]:'am '+d.toLocaleDateString('de-DE',{day:'numeric',month:'long'});}
+function evSay(e){const t=clean4speech(e.title);return e.allDay?`${t}, ganztags`:`um ${fmtT(e._s)} Uhr ${t}${e.location?' in '+e.location:''}`;}
+function eventsOn(offsetDays){const d=new Date();d.setDate(d.getDate()+offsetDays);return calEvents().filter(e=>sameDay(e._s,d));}
+function localAnswer(q){
+  const s=q.toLowerCase();const now=new Date();const has=re=>re.test(s);
+  // Zeit & Datum
+  if(has(/wie ?viel uhr|uhrzeit|wie spät/))return `Es ist ${fmtT(now)} Uhr.`;
+  if(has(/welcher tag|welches datum|den wievielten|datum/))return `Heute ist ${now.toLocaleDateString('de-DE',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}.`;
+  // Garmin
+  if(G&&G.wellness){
+    if(has(/schlaf|geschlafen|müde|nacht/)){const sl=gLast('sleepSeconds'),sc=gLast('sleepScore'),dp=gLast('deepSleepSeconds'),avg=gAvg('sleepSeconds',7);
+      if(!sl)return 'Ich habe keine Schlafdaten.';
+      return `Du hast ${num((sl/3600).toFixed(1))} Stunden geschlafen${sc?', Schlafscore '+sc:''}${dp?', davon '+Math.round(dp/60)+' Minuten Tiefschlaf':''}.`+(avg?` Dein Schnitt der letzten Woche liegt bei ${num((avg/3600).toFixed(1))} Stunden.`:'');}
+    if(has(/body ?battery|akku|energie|batterie|fit bin|kraft/)){const bb=gLast('bodyBatteryMostRecentValue'),hi=gLast('bodyBatteryHighestValue');
+      return `Deine Body Battery steht bei ${bb??'unbekannt'}${hi?', heute maximal '+hi:''}.`+(bb!=null&&bb<25?' Das ist niedrig, mach heute lieber langsam.':bb>70?' Du bist gut aufgeladen.':'');}
+    if(has(/puls|herz|hrv/)){const r=gLast('restingHeartRate'),a=gAvg('restingHeartRate',7),h=gLast('hrvLastNightAvg');
+      return `Dein Ruhepuls liegt bei ${r??'unbekannt'}${a?', der Wochenschnitt bei '+Math.round(a):''}.`+(h?` Deine HRV über Nacht war ${h} Millisekunden.`:'');}
+    if(has(/schritt|gelaufen heute|bewegung/)){const st=gLast('totalSteps'),g=gLast('dailyStepGoal');
+      return `Du hast heute ${st!=null?st.toLocaleString('de-DE'):'keine erfassten'} Schritte${g?', dein Ziel sind '+g.toLocaleString('de-DE'):''}.`+(st&&g?(st>=g?' Ziel geschafft!':` Es fehlen noch ${(g-st).toLocaleString('de-DE')}.`):'');}
+    if(has(/stress/)){const st=gLast('averageStressLevel');return st!=null?`Dein Stress liegt im Schnitt bei ${st} von 100.`+(st>=50?' Das ist hoch, gönn dir eine Pause.':' Das ist im Rahmen.'):'Keine Stressdaten.';}
+    if(has(/readiness|bereit|trainier|training|sport|workout|laufen gehen/)){const tr=gLast('trainingReadiness');
+      const acts=Object.values(G.activities||{}).sort((a,b)=>(b.startTimeLocal||'').localeCompare(a.startTimeLocal||''));const a=acts[0];
+      let t=tr!=null?`Deine Training Readiness ist ${tr}. `+(tr>=70?'Ein guter Tag für eine harte Einheit.':tr>=40?'Moderates Training geht.':'Heute lieber Erholung.'):'';
+      if(a){const d=new Date((a.startTimeLocal||'').replace(' ','T'));t+=` Dein letztes Training war ${dayWord(d)==='heute'?'heute':dayWord(d).replace(/^am /,'am ')}: ${a.activityName||typeLabel(a.activityType)||'Aktivität'}${a.distance?', '+num((a.distance/1000).toFixed(1))+' Kilometer':''}.`;}
+      return t||'Keine Trainingsdaten.';}
+    if(has(/vo2|fitness ?level/)){const v=gLast('vo2Max');return v?`Deine VO2max liegt bei ${num(v)}.`:'Keine VO2max-Daten.';}
   }
-  const ev=calEvents().filter(e=>e._s>new Date(now.getTime()-3600000)).slice(0,15);
-  if(ev.length){L.push('KALENDER (kommend):');ev.forEach(e=>L.push(`${e._s.toLocaleString('de-DE',{weekday:'short',day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit'})}: ${e.title}${e.location?' @ '+e.location:''}`));}
-  const M=DATA.mail;if(M&&M.accounts)M.accounts.forEach(a=>{L.push(`MAILS ${a.label} (${a.unread} ungelesen):`);a.messages.slice(0,8).forEach(m=>L.push(`${m.read?'':'[NEU] '}${m.date?.slice(0,10)||''} ${m.sender}: ${m.subject}`));});
-  const N=(DATA.news||{}).items||[];if(N.length){L.push('NEWS:');N.slice(0,6).forEach(n=>L.push('- '+n.title));}
-  const W=watchRules();if(W.length){L.push('WÄCHTER-HINWEISE:');W.forEach(a=>L.push(`- [${a.l}] ${a.t} ${a.d||''}`));}
-  return L.join('\n');
+  // Smalltalk
+  if(has(/^(hallo|hi|hey|moin|servus|guten (morgen|tag|abend))/))return `${now.getHours()<11?'Guten Morgen':now.getHours()<18?'Moin':'Guten Abend'}, Max. Frag mich nach Schlaf, Terminen, Mails, News oder nach einem Thema aus deinen Notizen.`;
+  if(has(/wer bist du|was kannst du|hilfe/))return 'Ich bin FRIDAY. Ich kenne deine Garmin-Werte, deinen Kalender, deine Mails, die News und deine Obsidian-Notizen. Sag zum Beispiel: Wie hab ich geschlafen, was steht morgen an, oder erklär mir den Proctorversuch.';
+  // Kalender
+  if(has(/termin|kalender|vorlesung|klausur|prüfung|was (steht|hab|habe|mach|ist)|wann muss ich|wochenplan|diese woche|nächste|(über)?morgen|heute noch|vor(\s|$)/)){
+    const ev=calEvents().filter(e=>(e.allDay?new Date(e._s.getTime()+86400000):e._s)>now);
+    if(!ev.length)return 'In den nächsten Wochen stehen keine Termine im Kalender.';
+    if(has(/übermorgen/)){const l=eventsOn(2);return l.length?'Übermorgen: '+l.map(evSay).join('; ')+'.':'Übermorgen hast du keine Termine.';}
+    if(has(/morgen/)){const l=eventsOn(1);return l.length?'Morgen hast du '+l.map(evSay).join('; ')+'.':'Morgen hast du keine Termine.';}
+    if(has(/heute/)){const l=eventsOn(0).filter(e=>e.allDay||e._s>now);return l.length?'Heute noch: '+l.map(evSay).join('; ')+'.':'Heute steht nichts mehr an.';}
+    if(has(/woche/)){const lim=new Date(now.getTime()+7*86400000);const l=ev.filter(e=>e._s<lim);
+      return l.length?`Die nächsten sieben Tage: `+l.slice(0,6).map(e=>dayWord(e._s)+' '+evSay(e)).join('; ')+'.':'Die nächsten sieben Tage sind frei.';}
+    const e=ev[0];return `Dein nächster Termin ist ${dayWord(e._s)} ${evSay(e)}.`;
+  }
+  // Mails
+  if(has(/mail|post|nachricht von|ungelesen|uni ?post/)){const M=DATA.mail;if(!M||!M.accounts)return 'Ich habe gerade keine Mail-Daten.';
+    const accs=has(/uni|fh|hochschule|ilias/)?M.accounts.filter(a=>/FH|UNI/i.test(a.label)):M.accounts;
+    if(!accs.length)return 'Deine Uni-Mails habe ich gerade nicht. Die holt dein Mac, sobald die FH-Einrichtung auf dem Schreibtisch einmal gemacht ist.';
+    return accs.map(a=>{const n=/FH|UNI/i.test(a.label)?'Uni':'Gmail';const un=a.messages.filter(m=>!m.read).slice(0,3);
+      return `${n}: ${a.unread} ungelesen`+(un.length?'. Neueste: '+un.map(m=>`${m.subject} von ${(m.sender||'').replace(/<.*>/,'').replace(/"/g,'').trim()}`).join('; '):'');}).join('. ')+'.';}
+  // News
+  if(has(/news|nachrichten|neuigkeiten|was gibt.?s neues|welt/)){const N=(DATA.news||{}).items||[];
+    return N.length?'Die Top-Meldungen: '+N.slice(0,4).map(n=>n.title).join('. ')+'.':'Keine Nachrichten geladen.';}
+  // Termin-Vorschläge
+  if(has(/vorschl/)){const dec=store.get('friday_decisions',{});const o=(PROPOSALS||[]).filter(p=>!dec[p.id]&&p.date>=todayISO());
+    return o.length?`${o.length} offene Vorschläge, zum Beispiel ${o[0].title} am ${new Date(o[0].date).toLocaleDateString('de-DE',{day:'numeric',month:'long'})}.`:'Keine offenen Termin-Vorschläge.';}
+  return null; // → Vault-Suche
 }
-async function sendChat(arg){
-  const voice=arg&&arg.voice;
-  const q=(voice?arg.text:$('#chatIn').value).trim();if(!q)return null;
-  if(!apiKey()){if(voice){say('Mir fehlt noch dein API-Schlüssel. Tippe im FRIDAY-Reiter auf API-Schlüssel.');return null;}askApiKey();if(!apiKey())return null;}
-  $('#chatIn').value='';bubble('me',q);
-  const wait=bubble('ai','…');
-  let hits=[];
-  try{await ensureVault();hits=searchVault(q,6);}catch(e){}
-  const T=terms(q);
-  const vaultCtx=hits.map(({n},i)=>`[V${i+1}] ${n.t} (${n.p})\n${n.x.slice(0,2600)}`).join('\n\n---\n\n');
-  const system=`Du bist FRIDAY, der persönliche Assistent von Määäx (Max): Zimmergeselle, studiert Bauingenieurwesen an der FH Aachen. Antworte auf Deutsch, locker aber klar, kompakt und zahlenorientiert. Bei Formeln: erst was zu tun ist, dann warum, dann jede Variable erklären; Brücken zum Zimmerer-Handwerk sind willkommen. Markiere deutlich, was aus seinem Vault kommt ([V1], [V2] …) und was Allgemeinwissen ist. Erfinde keine Daten. Schließe mit einer kurzen Zusammenfassung.${voice?' WICHTIG – SPRACHMODUS: Deine Antwort wird vorgelesen. Antworte wie im Gespräch in 2–5 kurzen Sätzen, ohne Listen, Tabellen, Markdown, Emojis oder Quellen-Kürzel; Zahlen ausgeschrieben sprechbar (z. B. 5,6 Stunden). Keine Abschluss-Zusammenfassung.':''}\n\n=== SEINE AKTUELLEN DATEN ===\n${dataContext()}\n\n=== PASSENDE NOTIZEN AUS SEINEM OBSIDIAN-VAULT ===\n${vaultCtx||'(keine Treffer)'}`;
-  chatHist.push({role:'user',content:q});
-  try{
-    const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',
-      headers:{'content-type':'application/json','x-api-key':apiKey(),'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
-      body:JSON.stringify({model:CHAT_MODEL,max_tokens:voice?400:1500,system,messages:chatHist.slice(-12)})});
-    const j=await r.json();
-    if(!r.ok)throw new Error(j.error&&j.error.message||('HTTP '+r.status));
-    const txt=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('\n');
-    chatHist.push({role:'assistant',content:txt});
-    wait.remove();bubble('ai',txt,hits.map(h=>h.n).filter((n,i)=>txt.includes('[V'+(i+1)+']')));
-    return txt;
-  }catch(e){chatHist.pop();const m='Fehler: '+e.message+(/auth|key|401/i.test(e.message)?' – API-Schlüssel prüfen.':'');wait.textContent=m;
-    if(voice)say(/auth|key|401/i.test(e.message)?'Dein API-Schlüssel funktioniert nicht.':'Da ist was schiefgelaufen. Versuch es nochmal.');return null;}
+function vaultAnswer(q){
+  if(!VAULT)return null;
+  const clean=q.replace(/^(erklär(e)? mir|was ist|was sind|was steht (in meinen notizen )?(über|zu)|such(e)?( mal)?( nach)?|zeig mir|wie funktioniert|was weißt du über)\s*/i,'');
+  const R=searchVault(clean||q,3);if(!R.length)return null;
+  const n=R[0].n;const T=terms(clean||q);
+  let txt=snippet(n,T,420).replace(/^[^A-ZÄÖÜ0-9]*/,'').replace(/[#>*_|`\[\]]/g,' ').replace(/\s+/g,' ');
+  const sent=(txt.match(/[^.!?]+[.!?]/g)||[txt]).slice(0,3).join(' ');
+  return {text:`In deinen Notizen, bei ${n.t}: ${sent}`,note:n};
 }
-$('#chatSend').addEventListener('click',()=>sendChat());
-$('#chatIn').addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
-chatInfo();
 document.querySelector('[data-view="friday"]').addEventListener('click',()=>{renderWatch();renderBrief();ensureVault().catch(()=>{});});
 
 
@@ -2137,11 +2144,13 @@ async function finish(){
   const t=(heard||$('#voiceTxt').textContent||'').trim();
   stopRec();
   if(!t){convOn=false;vSet('idle','Ich habe nichts verstanden. Tippe nochmal aufs Mikro.','FRIDAY');hideHudLater(4000);return;}
-  if(localCommand(t))return;
-  vSet('think',t);
+  if(localCommand(t)){bubble('me',t);return;}
+  vSet('think',t);bubble('me',t);
   await new Promise(r=>setTimeout(r,250));   // Mikro freigeben, bevor gesprochen wird (iOS Audio)
-  const ans=await sendChat({voice:true,text:t});
-  if(ans)say(ans,afterTurn);else if(vState==='think'){vSet('idle',$('#chatLog').lastChild?.textContent||'Keine Antwort.','FRIDAY');hideHudLater();}
+  let ans=localAnswer(t),note=null;
+  if(!ans){try{await ensureVault();}catch(e){}const v=vaultAnswer(t);if(v){ans=v.text;note=v.note;}}
+  if(!ans)ans='Dazu finde ich nichts in deinen Daten oder Notizen. Frag mich nach Schlaf, Terminen, Mails, News oder einem Thema aus deinem Vault.';
+  bubble('ai',ans,note);say(ans,afterTurn);
 }
 function listen(){
   if(!SR){vSet('idle','Spracherkennung geht hier nicht. Tippe ins Chatfeld und nutze die 🎤-Diktiertaste der Tastatur.','HINWEIS');hideHudLater(7000);
