@@ -314,6 +314,10 @@ textarea{min-height:90px;resize:vertical;}
       </div>
     </div>
     <div class="panel">
+      <h2>Wetter</h2>
+      <div id="homeWeather" data-safe="weather"><div class="empty">Lade …</div></div>
+    </div>
+    <div class="panel">
       <h2>Heute</h2>
       <div class="sub" id="todayLabel"></div>
       <span class="badge">GARMIN · LIVE</span>
@@ -324,6 +328,11 @@ textarea{min-height:90px;resize:vertical;}
       <div class="sub">Automatische Hinweise</div>
       <button class="btn primary" id="homeBrief" style="margin-bottom:10px;">🔊 BRIEFING VORLESEN</button>
       <div id="homeWatch"><div class="empty">—</div></div>
+    </div>
+    <div class="panel">
+      <h2>Mensa heute</h2>
+      <div class="sub">Bayernallee · Preise für Studierende</div>
+      <div id="homeMensa"><div class="empty">Lade …</div></div>
     </div>
     <div class="panel">
       <h2>Weltnachrichten</h2>
@@ -353,6 +362,38 @@ textarea{min-height:90px;resize:vertical;}
     </div>
   </section>
 
+  <!-- ============ STUDIUM ============ -->
+  <section class="view" id="view-study">
+    <div class="panel">
+      <h2>Klausur-Countdown</h2>
+      <div class="sub">Deine Prüfungen – mit Erinnerung 14, 7, 3 und 1 Tag vorher</div>
+      <div id="examList" data-safe="exams"><div class="empty">Lade …</div></div>
+      <details style="margin-top:14px;"><summary style="cursor:pointer;font-family:var(--font-mono);font-size:10px;color:var(--accent);letter-spacing:1.2px;">+ KLAUSUR EINTRAGEN</summary>
+        <div style="display:grid;gap:8px;margin-top:10px;">
+          <select id="exMod" style="background:var(--glass-2);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:10px;font-size:13.5px;min-width:0;"><option value="">Modul wählen …</option><option value="__other">Anderes …</option></select>
+          <input type="text" id="exModTxt" placeholder="Modulname" style="background:var(--glass-2);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:10px;font-size:13.5px;min-width:0;display:none;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;"><input type="date" id="exDate" style="background:var(--glass-2);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:10px;font-size:13.5px;min-width:0;"><input type="time" id="exTime" style="background:var(--glass-2);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:10px;font-size:13.5px;min-width:0;"></div>
+          <input type="text" id="exPlace" placeholder="Raum / Ort (optional)" style="background:var(--glass-2);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:10px;font-size:13.5px;min-width:0;">
+          <button class="btn primary" id="exAdd">SPEICHERN &amp; LERNPLAN ERSTELLEN</button>
+        </div></details>
+    </div>
+    <div class="panel">
+      <h2>Lernplan</h2>
+      <div class="sub">Themen aus deinem Vault, verteilt bis zur Klausur – volle Tage bekommen weniger</div>
+      <div id="planArea" data-safe="plan"><div class="empty">Lade …</div></div>
+    </div>
+    <div class="panel">
+      <h2>Fristen</h2>
+      <div class="sub">Aus deinen Uni-Mails erkannt – Abgaben, Anmeldungen, Testate</div>
+      <div id="fristArea" data-safe="fristen"><div class="empty">Lade …</div></div>
+    </div>
+    <div class="panel">
+      <h2>Mensa Bayernallee</h2>
+      <div class="sub">Speiseplan der nächsten Tage</div>
+      <div id="mensaArea" data-safe="mensa"><div class="empty">Lade …</div></div>
+    </div>
+  </section>
+
   <!-- ============ FRIDAY (KI) ============ -->
   <section class="view" id="view-friday">
     <div class="panel">
@@ -376,6 +417,11 @@ textarea{min-height:90px;resize:vertical;}
       „Wie hab ich geschlafen?“ · „Was steht morgen an?“ · „Nächster Termin?“ · „Hab ich Uni-Mails?“ · „Nachrichten“ · „Briefing“ · „Erklär mir den Proctorversuch“ (sucht in deinem Vault) · „Stopp“</div>
       <label style="display:block;margin-top:12px;font-family:var(--font-mono);font-size:9.5px;color:var(--muted-soft);cursor:pointer;"><input type="checkbox" id="convMode" style="vertical-align:middle;"> GESPRÄCHSMODUS – nach jeder Antwort weiter zuhören</label>
       <div class="chatlog" id="chatLog" style="margin-top:12px;"></div>
+    </div>
+    <div class="panel">
+      <h2>Push aufs Handy</h2>
+      <div class="sub">Kostenlos über ntfy · Wächter meldet sich von selbst</div>
+      <div id="pushArea" data-safe="push"><div class="empty">Lade …</div></div>
     </div>
     <div class="panel">
       <h2>Vault-Recherche</h2>
@@ -409,6 +455,16 @@ textarea{min-height:90px;resize:vertical;}
       <div class="chart-card"><div class="head"><span class="t">Distanz pro Woche</span><span class="now" id="weekDist"></span></div>
         <div class="chart-wrap"><canvas id="chWeekDist"></canvas></div></div>
       <div id="actList"></div>
+    </div>
+    <div class="panel">
+      <h2>Wochenbericht</h2>
+      <div class="sub">Diese Woche im Vergleich zur Vorwoche</div>
+      <div id="weekArea" data-safe="week"><div class="empty">Lade …</div></div>
+    </div>
+    <div class="panel">
+      <h2>Tauch-Logbuch</h2>
+      <div class="sub">Automatisch aus deiner fēnix</div>
+      <div id="diveArea" data-safe="dives"><div class="empty">Lade …</div></div>
     </div>
   </section>
 
@@ -591,6 +647,7 @@ textarea{min-height:90px;resize:vertical;}
 <nav class="tabbar">
   <button class="tab-pill active" data-view="home">HOME</button>
   <button class="tab-pill" data-view="friday" id="fridayTab">FRIDAY</button>
+  <button class="tab-pill" data-view="study">STUDIUM</button>
   <button class="tab-pill" data-view="garmin">GARMIN</button>
   <button class="tab-pill" data-view="macros">MAKROS</button>
   <button class="tab-pill" data-view="cal">KALENDER</button>
@@ -681,7 +738,7 @@ $('#keyBannerBtn').addEventListener('click',askDataKey);
 /* ============ Geräte-Sync über GitHub ============ */
 const SYNC_REPO='MAXCHI0/friday-f4a31f045269';
 const SYNC_URL=`https://api.github.com/repos/${SYNC_REPO}/contents/data/state.enc`;
-const SYNC_KEYS=['friday_checkins','friday_goals','friday_weekgoals','friday_monthgoals','friday_journal','friday_decisions','friday_body'];
+const SYNC_KEYS=['friday_checkins','friday_goals','friday_weekgoals','friday_monthgoals','friday_journal','friday_decisions','friday_body','friday_exams','friday_study','friday_fristdone'];
 // Schlüssel aus dem Link (#sync=...) übernehmen — kein manuelles Tippen nötig
 (function(){
   const m=location.hash.match(/sync=([^&]+)/);
@@ -796,6 +853,7 @@ async function refreshAll(force){
   try{
     await Promise.all([loadGarmin(),loadMails(),loadCalendar(),loadNews(),pullState()]);
     await renderProposals();
+    await loadExtras();
     renderWatch();renderBrief();
   }catch(e){}
   if(btn)setTimeout(()=>btn.classList.remove('spinning'),500);
@@ -806,8 +864,8 @@ document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshAl
 setInterval(()=>{if(document.visibilityState==='visible')refreshAll(false);},300000);
 
 /* Tabs */
-document.querySelectorAll('.tab-pill').forEach(b=>b.addEventListener('click',()=>{
-  document.querySelectorAll('.tab-pill').forEach(x=>x.classList.remove('active'));
+document.querySelectorAll('.tab-pill[data-view]').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab-pill[data-view]').forEach(x=>x.classList.remove('active'));
   document.querySelectorAll('.view').forEach(x=>x.classList.remove('active'));
   b.classList.add('active');
   document.getElementById('view-'+b.dataset.view).classList.add('active');
@@ -1862,7 +1920,7 @@ function startNexus(){
 }
 
 /* ============ Start ============ */
-Promise.allSettled([loadGarmin(),loadMails(),loadCalendar(),loadNews(),renderProposals()]).then(()=>{renderWatch();renderBrief();});startNexus();loadCheckin();renderStreak();renderGoals();
+Promise.allSettled([loadGarmin(),loadMails(),loadCalendar(),loadNews(),renderProposals()]).then(()=>loadExtras()).catch(()=>{}).then(()=>{try{renderWatch();renderBrief();}catch(e){}});startNexus();loadCheckin();renderStreak();renderGoals();
 renderList('friday_weekgoals','#weekGoals');renderList('friday_monthgoals','#monthGoals');renderJournal();renderMacros();
 updateSyncPill();pullState();
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
@@ -1910,6 +1968,12 @@ function watchRules(){
   const dec=store.get('friday_decisions',{});
   const open=(PROPOSALS||[]).filter(p=>!dec[p.id]&&p.date>=todayISO());
   if(open.length)A.push({l:'info',t:`${open.length} Termin-Vorschlag${open.length>1?'e':''} offen`,d:'Im Kalender-Reiter bestätigen oder ablehnen.'});
+  try{
+    upcomingExams().forEach(e=>{const d=dayDiff(e.date);if(d<=14)A.push({l:d<=3?'warn':'info',t:`Klausur ${e.module} ${d===0?'HEUTE':d===1?'morgen':'in '+d+' Tagen'}`,d:'Lernplan im Reiter STUDIUM'});});
+    fristen().forEach(p=>{const d=dayDiff(p.date);if(d<=2)A.push({l:'warn',t:`Frist ${d===0?'heute':d===1?'morgen':'in 2 Tagen'}`,d:p.title.replace(/^\[[^\]]+\]\s*/,'').slice(0,80)});});
+    const r=rainAdvice();if(r)A.push({l:'info',t:'Regenjacke mitnehmen',d:`${r.p} % Regenrisiko um ${pad2(r.at.getHours())} Uhr`});
+    if(now.getDay()===0&&now.getHours()>=17)A.push({l:'info',t:'Dein Wochenbericht ist da',d:'Reiter GARMIN → Wochenbericht'});
+  }catch(e){}
   const order={crit:0,warn:1,info:2,ok:3};
   return A.sort((a,b)=>order[a.l]-order[b.l]);
 }
@@ -1952,6 +2016,14 @@ function buildBrief(){
   if(W.length)P.push('Achtung: '+W.slice(0,3).map(a=>a.t).join('; ')+'.');
   const N=(DATA.news||{}).items||[];
   if(N.length)P.push('Die Nachrichten: '+N.slice(0,3).map(n=>n.title).join('. ')+'.');
+  try{
+    if(WX&&WX.current){const dl=WX.daily;const r=rainAdvice();
+      P.push(`Wetter in Aachen: ${Math.round(WX.current.temperature_2m)} Grad, ${wmo(WX.current.weather_code)[1]}, heute bis ${Math.round(dl.temperature_2m_max[0])} Grad.`+(r?` Nimm eine Regenjacke mit, um ${r.at.getHours()} Uhr ${r.p} Prozent Regenrisiko.`:''));}
+    const md=mensaDay(0);if(md){const m=md.meals.filter(x=>x.price).slice(0,2);if(m.length)P.push('In der Mensa gibt es '+m.map(x=>x.name.split(' | ')[0]).join(' oder ')+'.');}
+    const ex=upcomingExams()[0];if(ex){const d=dayDiff(ex.date);if(d<=21){const {days}=buildPlan(ex);const t=days[0]&&sameDay(days[0].d,new Date())?days[0].items.map(x=>x.t):[];
+      P.push(`Noch ${d} Tage bis ${ex.module}.`+(t.length?' Heute auf dem Lernplan: '+t.join(', ')+'.':''));}}
+    const f=fristen().filter(p=>dayDiff(p.date)<=3);if(f.length)P.push(`${f.length} Frist${f.length>1?'en':''} in den nächsten drei Tagen.`);
+  }catch(e){}
   P.push('Das war dein Briefing. Pack es an.');
   return P.join('\n\n');
 }
@@ -2059,6 +2131,21 @@ function localAnswer(q){
   // Smalltalk
   if(has(/^(hallo|hi|hey|moin|servus|guten (morgen|tag|abend))/))return `${now.getHours()<11?'Guten Morgen':now.getHours()<18?'Moin':'Guten Abend'}, Max. Frag mich nach Schlaf, Terminen, Mails, News oder nach einem Thema aus deinen Notizen.`;
   if(has(/wer bist du|was kannst du|hilfe/))return 'Ich bin FRIDAY. Ich kenne deine Garmin-Werte, deinen Kalender, deine Mails, die News und deine Obsidian-Notizen. Sag zum Beispiel: Wie hab ich geschlafen, was steht morgen an, oder erklär mir den Proctorversuch.';
+  // Studium & Alltag (neu)
+  if(has(/mensa|mittagessen|was gibt.?s (heute |morgen )?zu essen|speiseplan/)){const off=has(/morgen/)?1:0;const d=mensaDay(off);
+    if(!d)return `${off?'Morgen':'Heute'} gibt es keinen Speiseplan für die Mensa Bayernallee.`;
+    return `${off?'Morgen':'Heute'} in der Mensa: `+d.meals.filter(m=>m.price).map(m=>`${m.name.replace(/ \| /g,' mit ').split(' mit ').slice(0,2).join(' mit ')} für ${num(m.price)} Euro`).slice(0,4).join('; ')+'.';}
+  if(has(/wetter|regen|regnet|schirm|jacke|kalt|warm|temperatur|grad/)){if(!WX||!WX.current)return 'Ich habe gerade keine Wetterdaten.';
+    const dl=WX.daily,off=has(/morgen/)?1:0,r=rainAdvice();
+    if(off)return `Morgen ${wmo(dl.weather_code[1])[1]}, ${Math.round(dl.temperature_2m_min[1])} bis ${Math.round(dl.temperature_2m_max[1])} Grad, Regenrisiko ${dl.precipitation_probability_max[1]} Prozent.`;
+    return `Gerade ${Math.round(WX.current.temperature_2m)} Grad und ${wmo(WX.current.weather_code)[1]}, gefühlt ${Math.round(WX.current.apparent_temperature)}. Heute bis ${Math.round(dl.temperature_2m_max[0])} Grad.`+(r?` Regenjacke mitnehmen, um ${r.at.getHours()} Uhr ${r.p} Prozent Regenrisiko.`:' Regen ist eher unwahrscheinlich.');}
+  if(has(/klausur|prüfung|lernplan|lernen|was soll ich lernen/)){const up=upcomingExams();if(!up.length)return 'Du hast noch keine Klausur eingetragen. Das geht im Reiter Studium.';
+    const e=up[0],d=dayDiff(e.date);const {days}=buildPlan(e);const t=days[0]&&sameDay(days[0].d,new Date())?days[0].items.map(x=>x.t):[];
+    return `Deine nächste Klausur ist ${e.module} in ${d} Tag${d===1?'':'en'}.`+(t.length?` Heute dran: ${t.join(', ')}.`:'')+(up.length>1?` Danach kommt ${up[1].module}.`:'');}
+  if(has(/frist|abgabe|deadline|anmeldung/)){const F=fristen();if(!F.length)return 'Ich sehe keine offenen Fristen in deinen Uni-Mails.';
+    return `Du hast ${F.length} offene Frist${F.length>1?'en':''}. Die nächste: ${F[0].title.replace(/^\[[^\]]+\]\s*/,'')}, ${dayWord(new Date(F[0].date+'T12:00'))}.`;}
+  if(has(/wochenbericht|woche (war|lief)|wie war (meine|die) woche/))return weekText();
+  if(has(/tauch|tauchgang|logbuch/)){const D=dives();return D.length?`Du hast ${D.length} Tauchgänge im Logbuch, der tiefste ging auf ${num((Math.max(...D.map(d=>depthM(d.maxDepth)||0))).toFixed(1))} Meter.`:'Noch keine Tauchgänge im Logbuch.';}
   // Kalender
   if(has(/termin|kalender|vorlesung|klausur|prüfung|was (steht|hab|habe|mach|ist)|wann muss ich|wochenplan|diese woche|nächste|(über)?morgen|heute noch|vor(\s|$)/)){
     const ev=calEvents().filter(e=>(e.allDay?new Date(e._s.getTime()+86400000):e._s)>now);
@@ -2189,6 +2276,244 @@ $('#voiceSend').addEventListener('click',e=>{e.stopPropagation();finish();});
 $('#voiceCancel').addEventListener('click',e=>{e.stopPropagation();finished=true;convOn=false;stopRec();try{speechSynthesis.cancel();}catch(_){}vSet('idle');});
 $('#convMode').checked=store.get('friday_convmode',true);
 $('#convMode').addEventListener('change',e=>localStorage.setItem('friday_convmode',JSON.stringify(e.target.checked)));
+
+/* ====================================================================
+   FRIDAY-Ausbau: Studium (Klausuren, Lernplan, Fristen, Mensa),
+   Wetter, Wochenbericht, Tauch-Logbuch, Push.  Jede Funktion ist
+   gekapselt (safe) – fällt eine aus, laufen alle anderen weiter.
+   ==================================================================== */
+function safe(name,fn){return function(){try{return fn.apply(this,arguments);}catch(e){console.warn('[FRIDAY]',name,e);
+  const el=document.querySelector('[data-safe="'+name+'"]');if(el)el.innerHTML='<div class="empty">Konnte nicht angezeigt werden – wird beim nächsten Laden neu versucht.</div>';}};}
+const pad2=n=>String(n).padStart(2,'0');
+const isoDay=d=>d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate());
+const dayDiff=iso=>{const t=new Date();t.setHours(0,0,0,0);const d=new Date(iso.slice(0,10)+'T00:00:00');return Math.round((d-t)/86400000);};
+const uid=()=>Math.random().toString(36).slice(2,10);
+const FRIST_RE=/abgabe|frist|deadline|einreich|hausübung|hausaufgabe|testat|anmeldung|anmelden|rückmeld/i;
+const EXAM_RE=/klausur|prüfung(?!s?anmeld)|exam|testat/i;
+
+/* ---------- Klausuren ---------- */
+function exams(){return (store.get('friday_exams',[])||[]).filter(e=>e&&e.date).sort((a,b)=>a.date.localeCompare(b.date));}
+function upcomingExams(){return exams().filter(e=>dayDiff(e.date)>=0);}
+function vaultModules(){
+  const set=new Set();
+  if(VAULT)VAULT.notes.forEach(n=>{const m=n.p.match(/^Studium\/Sem \d+\/([^/]+)\//);if(m)set.add(m[1]);});
+  return [...set].sort();
+}
+function moduleTopics(mod){
+  if(!VAULT)return [];
+  const skip=/übungsaufgabe|\(ben\)|hausübung|lernsequenz|lernziel|aufgabensammlung|musterlösung|formel|altklausur|übersicht|laborübung|wissensindex|leitfragen|^_/i;
+  const seen=new Set();
+  return VAULT.notes.filter(n=>n.p.includes('/'+mod+'/')&&!n.p.includes('/Altklausuren/')&&!skip.test(n.t))
+    .map(n=>n.t.split(' - ')[0].trim()).filter(t=>t.length>2&&!seen.has(t)&&seen.add(t)).slice(0,25);
+}
+const renderExams=safe('exams',function(){
+  const el=$('#examList');if(!el)return;
+  const list=exams();const up=list.filter(e=>dayDiff(e.date)>=0);const past=list.filter(e=>dayDiff(e.date)<0);
+  // Vorschläge aus dem Kalender
+  const known=new Set(list.map(e=>e.module.toLowerCase()+e.date));
+  const cand=calEvents().filter(e=>EXAM_RE.test(e.title)&&dayDiff(isoDay(e._s))>=0&&!known.has(e.title.toLowerCase()+isoDay(e._s))).slice(0,4);
+  el.innerHTML=(up.length?up.map(e=>{const d=dayDiff(e.date);const col=d<=3?'#ff8fa3':d<=14?'var(--gold)':'var(--accent)';
+    const st=store.get('friday_study',{})[e.id];const tp=st&&st.topics?st.topics:[];const done=tp.filter(t=>t.done).length;
+    return `<div class="exam" style="display:flex;gap:14px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--hairline-soft);">
+      <div style="min-width:64px;text-align:center;"><div style="font-family:var(--font-display);font-size:30px;line-height:1;color:${col};">${d}</div><div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted);letter-spacing:1px;">${d===1?'TAG':'TAGE'}</div></div>
+      <div style="flex:1;min-width:0;"><div style="font-weight:600;font-size:14.5px;">${esc(e.module)}</div>
+        <div style="font-size:12px;color:var(--muted);">${new Date(e.date+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'long'})}${e.time?' · '+esc(e.time)+' Uhr':''}${e.place?' · '+esc(e.place):''}</div>
+        ${tp.length?`<div style="height:4px;background:var(--hairline);border-radius:2px;margin-top:6px;"><div style="height:4px;width:${Math.round(done/tp.length*100)}%;background:var(--live);border-radius:2px;"></div></div><div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted-soft);margin-top:3px;">LERNPLAN ${done}/${tp.length}</div>`:''}</div>
+      <button class="btn" data-exdel="${e.id}" style="padding:7px 10px;font-size:10px;" title="Löschen">✕</button></div>`;}).join(''):'<div class="empty">Noch keine Klausur eingetragen.</div>')
+    +(cand.length?`<div style="margin-top:12px;font-family:var(--font-mono);font-size:9px;color:var(--muted);letter-spacing:1px;">AUS DEM KALENDER ERKANNT</div>`+cand.map(c=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 2px;font-size:13px;"><span>${esc(c.title)} · ${c._s.toLocaleDateString('de-DE')}</span><button class="btn" data-exadd="${esc(JSON.stringify({m:c.title,d:isoDay(c._s),t:c.allDay?'':fmtT(c._s),p:c.location||''}))}" style="padding:7px 12px;font-size:10px;">+ ÜBERNEHMEN</button></div>`).join(''):'')
+    +(past.length?`<div style="margin-top:10px;font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);">${past.length} vergangene Klausur(en) ausgeblendet</div>`:'');
+  el.querySelectorAll('[data-exdel]').forEach(b=>b.onclick=()=>{if(!confirm('Klausur löschen?'))return;store.set('friday_exams',exams().filter(x=>x.id!==b.dataset.exdel));renderStudy();});
+  el.querySelectorAll('[data-exadd]').forEach(b=>b.onclick=()=>{const c=JSON.parse(b.dataset.exadd);addExam(c.m,c.d,c.t,c.p);});
+  // Formular: Modul-Liste aus dem Vault
+  const sel=$('#exMod');if(sel&&!sel.dataset.filled&&VAULT){sel.innerHTML='<option value="">Modul wählen …</option>'+vaultModules().map(m=>`<option>${esc(m)}</option>`).join('')+'<option value="__other">Anderes …</option>';sel.dataset.filled=1;}
+});
+function addExam(module,date,time,place){
+  module=(module||'').trim();if(!module||!/^\d{4}-\d{2}-\d{2}$/.test(date||'')){alert('Bitte Modul und Datum angeben.');return;}
+  const L=exams();if(L.some(e=>e.module===module&&e.date===date)){alert('Diese Klausur steht schon drin.');return;}
+  const id=uid();L.push({id,module:module.slice(0,80),date,time:(time||'').slice(0,5),place:(place||'').slice(0,60)});store.set('friday_exams',L);
+  const topics=moduleTopics(module);const st=store.get('friday_study',{});st[id]={topics:topics.map(t=>({t,done:false}))};store.set('friday_study',st);
+  renderStudy();
+}
+
+/* ---------- Lernplan ---------- */
+function buildPlan(ex){
+  const st=store.get('friday_study',{})[ex.id]||{topics:[]};
+  const open=st.topics.map((t,i)=>({...t,i})).filter(t=>!t.done);
+  const days=[];const today=new Date();today.setHours(0,0,0,0);const examDay=new Date(ex.date+'T00:00:00');
+  const total=Math.round((examDay-today)/86400000);
+  const reviewDays=total>=4?2:total>=2?1:0;
+  const learnDays=Math.max(0,total-reviewDays);
+  // Tage mit vielen Terminen bekommen weniger Stoff
+  const busy=d=>calEvents().filter(e=>!e.allDay&&sameDay(e._s,d)).length;
+  const slots=[];for(let i=0;i<learnDays;i++){const d=new Date(today.getTime()+i*86400000);slots.push({d,w:busy(d)>=3?0.5:1});}
+  const W=slots.reduce((a,s)=>a+s.w,0)||1;let acc=0,k=0;
+  slots.forEach(s=>{acc+=s.w/W*open.length;const n=Math.max(0,Math.min(open.length,Math.ceil(acc-1e-9))-k);days.push({d:s.d,items:open.slice(k,k+n),busy:s.w<1});k+=n;});
+  if(k<open.length&&days.length)days[days.length-1].items.push(...open.slice(k));
+  if(!days.length&&open.length)days.push({d:today,items:open,busy:false});
+  for(let i=learnDays;i<total;i++)days.push({d:new Date(today.getTime()+i*86400000),items:[],review:true});
+  return {days,st,open,total};
+}
+const renderPlan=safe('plan',function(){
+  const el=$('#planArea');if(!el)return;
+  const up=upcomingExams();
+  if(!up.length){el.innerHTML='<div class="empty">Trag oben eine Klausur ein – dann baue ich dir den Lernplan bis zum Termin.</div>';return;}
+  const selId=store.get('friday_plansel','');const ex=up.find(e=>e.id===selId)||up[0];
+  const {days,st,total}=buildPlan(ex);
+  const todayItems=days[0]&&sameDay(days[0].d,new Date())?days[0]:null;
+  el.innerHTML=`<div class="row" style="margin-bottom:10px;flex-wrap:wrap;">${up.map(e=>`<button class="tab-pill${e.id===ex.id?' active':''}" data-plansel="${e.id}" style="height:32px;font-size:10px;">${esc(e.module.slice(0,22))}</button>`).join('')}</div>
+   ${todayItems&&todayItems.items.length?`<div style="padding:12px;border:1px solid var(--accent-soft);border-radius:10px;margin-bottom:12px;background:var(--accent-dim);"><div style="font-family:var(--font-mono);font-size:9px;letter-spacing:1.4px;color:var(--accent);margin-bottom:6px;">HEUTE DRAN</div>${todayItems.items.map(t=>`<label style="display:flex;gap:8px;align-items:center;padding:4px 0;font-size:14px;cursor:pointer;"><input type="checkbox" data-tdone="${t.i}"> ${esc(t.t)}</label>`).join('')}</div>`:''}
+   <div style="max-height:320px;overflow-y:auto;">${days.filter(d=>d.review||d.items.length||sameDay(d.d,new Date())).map(d=>`<div style="display:flex;gap:10px;padding:7px 2px;border-bottom:1px solid var(--hairline-soft);font-size:12.5px;">
+     <div style="min-width:74px;color:${sameDay(d.d,new Date())?'var(--accent)':'var(--muted)'};font-family:var(--font-mono);font-size:10px;">${d.d.toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}${d.busy?' ·voll':''}</div>
+     <div style="flex:1;">${d.review?'<span style="color:var(--gold);">🔁 Wiederholen &amp; Altklausuren rechnen</span>':d.items.length?d.items.map(t=>esc(t.t)).join(' · '):'<span style="color:var(--muted-soft);">frei / Puffer</span>'}</div></div>`).join('')}
+     <div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted-soft);padding:6px 2px;">Tage ohne Eintrag = Puffer. ${Math.max(0,total)} Tage bis zur Klausur.</div>
+     <div style="display:flex;gap:10px;padding:8px 2px;font-size:12.5px;"><div style="min-width:74px;color:#ff8fa3;font-family:var(--font-mono);font-size:10px;">${new Date(ex.date+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</div><div>🎓 <b>${esc(ex.module)}</b></div></div></div>
+   <details style="margin-top:12px;"><summary style="cursor:pointer;font-family:var(--font-mono);font-size:9.5px;color:var(--muted);letter-spacing:1px;">THEMEN BEARBEITEN (${st.topics.filter(t=>t.done).length}/${st.topics.length} ERLEDIGT)</summary>
+     <div style="font-size:11.5px;color:var(--muted);margin:8px 0;">Ein Thema pro Zeile. Vorschlag kommt aus deinem Vault-Ordner „${esc(ex.module)}“. Erledigte Themen behalten ihren Haken.</div>
+     <textarea id="topicEdit" rows="8" style="width:100%;box-sizing:border-box;background:var(--glass-2);color:var(--ink);border:1px solid var(--hairline);border-radius:8px;padding:10px;font-size:13px;">${esc(st.topics.map(t=>(t.done?'✓ ':'')+t.t).join('\n'))}</textarea>
+     <div class="row" style="margin-top:8px;"><button class="btn primary" id="topicSave">SPEICHERN</button><button class="btn" id="topicVault">AUS VAULT NEU LADEN</button></div></details>`;
+  el.querySelectorAll('[data-plansel]').forEach(b=>b.onclick=()=>{localStorage.setItem('friday_plansel',JSON.stringify(b.dataset.plansel));renderPlan();});
+  el.querySelectorAll('[data-tdone]').forEach(c=>c.onchange=()=>{const S=store.get('friday_study',{});const t=S[ex.id].topics[+c.dataset.tdone];if(t){t.done=true;store.set('friday_study',S);setTimeout(renderStudy,250);}});
+  $('#topicSave').onclick=()=>{const lines=$('#topicEdit').value.split('\n').map(l=>l.trim()).filter(Boolean).slice(0,80);
+    const S=store.get('friday_study',{});S[ex.id]={topics:lines.map(l=>({t:l.replace(/^✓\s*/,'').slice(0,120),done:/^✓/.test(l)}))};store.set('friday_study',S);renderStudy();};
+  $('#topicVault').onclick=()=>{const T=moduleTopics(ex.module);if(!T.length){alert('Im Vault keinen passenden Ordner gefunden.');return;}
+    const S=store.get('friday_study',{});const old=new Map(((S[ex.id]||{}).topics||[]).map(t=>[t.t,t.done]));S[ex.id]={topics:T.map(t=>({t,done:!!old.get(t)}))};store.set('friday_study',S);renderStudy();};
+});
+
+/* ---------- Fristen ---------- */
+function fristen(){
+  const done=store.get('friday_fristdone',{});const dec=store.get('friday_decisions',{});
+  const seen=new Set();
+  return (PROPOSALS||[]).filter(p=>FRIST_RE.test(p.title)&&p.date&&dayDiff(p.date)>=0&&!done[p.id]&&!(dec[p.id]&&dec[p.id].status==='rejected'))
+    .filter(p=>{const k=p.title.replace(/^\[[^\]]+\]\s*/,'').replace(/^(klarstellung|korrektur|erinnerung|update|wg\.?|re|aw|fwd?)\s*[-:–]\s*/i,'').toLowerCase().slice(0,40)+p.date;if(seen.has(k))return false;seen.add(k);return true;})
+    .sort((a,b)=>a.date.localeCompare(b.date));
+}
+const renderFristen=safe('fristen',function(){
+  const el=$('#fristArea');if(!el)return;const F=fristen();
+  const soon=F.filter(p=>dayDiff(p.date)<=30),later=F.length-soon.length;
+  el.innerHTML=soon.length||later?soon.slice(0,10).map(p=>{const d=dayDiff(p.date);const col=d<=2?'#ff8fa3':d<=7?'var(--gold)':'var(--muted)';
+    return `<div style="display:flex;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--hairline-soft);">
+      <div style="min-width:54px;text-align:center;font-family:var(--font-mono);font-size:10px;color:${col};">${d===0?'HEUTE':d===1?'MORGEN':'IN '+d+' T'}</div>
+      <div style="flex:1;font-size:13px;line-height:1.4;">${esc(p.title.replace(/^\[[^\]]+\]\s*/,''))}<div style="font-size:11px;color:var(--muted-soft);">${new Date(p.date+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'numeric',month:'short'})}${p.time?' · '+esc(p.time):''}</div></div>
+      <button class="btn" data-fdone="${p.id}" style="padding:7px 10px;font-size:10px;">✓</button></div>`;}).join('')+(later?`<div style="font-family:var(--font-mono);font-size:9px;color:var(--muted-soft);margin-top:8px;">+ ${later} weitere in mehr als 30 Tagen</div>`:''):'<div class="empty">Keine offenen Fristen aus deinen Uni-Mails erkannt.</div>';
+  el.querySelectorAll('[data-fdone]').forEach(b=>b.onclick=()=>{const D=store.get('friday_fristdone',{});D[b.dataset.fdone]=Date.now();store.set('friday_fristdone',D);renderStudy();renderWatch();});
+});
+
+/* ---------- Mensa ---------- */
+let MENSA=null;
+function mensaDay(offset){if(!MENSA)return null;const want=isoDay(new Date(Date.now()+(offset||0)*86400000));return MENSA.days.find(d=>d.date===want)||null;}
+const renderMensa=safe('mensa',function(){
+  const el=$('#mensaArea'),home=$('#homeMensa');
+  if(!MENSA||!MENSA.days||!MENSA.days.length){if(el)el.innerHTML='<div class="empty">Kein Speiseplan verfügbar (Ferien oder Mensa zu).</div>';if(home)home.innerHTML='<div class="empty">Heute kein Speiseplan.</div>';return;}
+  const selDate=store.get('friday_mensasel','');const day=MENSA.days.find(d=>d.date===selDate)||MENSA.days.find(d=>d.date>=isoDay(new Date()))||MENSA.days[0];
+  const meal=m=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--hairline-soft);font-size:13.5px;">
+     <div><div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted);letter-spacing:1px;text-transform:uppercase;">${esc(m.cat)}${m.veg?` · <span style="color:var(--live);">${m.veg}</span>`:''}</div>${esc(m.name.replace(/ \| /g,', '))}</div>
+     <div style="font-family:var(--font-mono);font-size:12px;color:var(--gold);white-space:nowrap;">${m.price?num(m.price)+' €':''}</div></div>`;
+  if(el)el.innerHTML=`<div class="row" style="flex-wrap:wrap;margin-bottom:8px;">${MENSA.days.map(d=>`<button class="tab-pill${d.date===day.date?' active':''}" data-msel="${d.date}" style="height:32px;font-size:10px;">${new Date(d.date+'T12:00').toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'})}</button>`).join('')}</div>`
+    +day.meals.map(meal).join('')+`<div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted-soft);margin-top:8px;">${esc(MENSA.mensa)} · Preise für Studierende · Quelle: ${esc(MENSA.source)}</div>`;
+  el&&el.querySelectorAll('[data-msel]').forEach(b=>b.onclick=()=>{localStorage.setItem('friday_mensasel',JSON.stringify(b.dataset.msel));renderMensa();});
+  const t=mensaDay(0);
+  if(home)home.innerHTML=t?t.meals.filter(m=>m.price).slice(0,4).map(meal).join(''):`<div class="empty">Heute keine Mensa. Nächster Plan: ${new Date(MENSA.days.find(d=>d.date>isoDay(new Date()))?.date+'T12:00').toLocaleDateString('de-DE',{weekday:'long'})}</div>`;
+});
+
+/* ---------- Wetter ---------- */
+let WX=null;
+const WMO={0:['☀️','klar'],1:['🌤','überwiegend klar'],2:['⛅','teils bewölkt'],3:['☁️','bedeckt'],45:['🌫','Nebel'],48:['🌫','Reifnebel'],51:['🌦','leichter Niesel'],53:['🌦','Niesel'],55:['🌧','starker Niesel'],56:['🌧','gefrierender Niesel'],57:['🌧','gefrierender Niesel'],61:['🌧','leichter Regen'],63:['🌧','Regen'],65:['🌧','starker Regen'],66:['🌧','gefrierender Regen'],67:['🌧','gefrierender Regen'],71:['🌨','leichter Schnee'],73:['🌨','Schnee'],75:['❄️','starker Schnee'],77:['🌨','Schneegriesel'],80:['🌦','Regenschauer'],81:['🌧','Regenschauer'],82:['⛈','heftige Schauer'],85:['🌨','Schneeschauer'],86:['🌨','Schneeschauer'],95:['⛈','Gewitter'],96:['⛈','Gewitter mit Hagel'],99:['⛈','Gewitter mit Hagel']};
+const wmo=c=>WMO[c]||['🌡',''];
+function rainAdvice(){if(!WX)return null;const h=WX.hourly||{};const now=new Date();let max=0,at=null;
+  (h.time||[]).forEach((t,i)=>{const d=new Date(t);if(d>=new Date(now.getTime()-3600000)&&d.getDate()===now.getDate()&&d.getHours()>=7&&d.getHours()<=20){const p=(h.precipitation_probability||[])[i]||0;if(p>max){max=p;at=d;}}});
+  return max>=60?{p:max,at}:null;}
+const renderWeather=safe('weather',function(){
+  const el=$('#homeWeather');if(!el)return;
+  if(!WX||!WX.current){el.innerHTML='<div class="empty">Wetter gerade nicht verfügbar.</div>';return;}
+  const c=WX.current,dl=WX.daily,r=rainAdvice();
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:16px;">
+     <div style="font-size:44px;line-height:1;">${wmo(c.weather_code)[0]}</div>
+     <div><div style="font-family:var(--font-display);font-size:34px;line-height:1;">${Math.round(c.temperature_2m)}°</div>
+       <div style="font-size:12px;color:var(--muted);">${wmo(c.weather_code)[1]} · gefühlt ${Math.round(c.apparent_temperature)}° · Wind ${Math.round(c.wind_speed_10m)} km/h</div></div></div>
+   ${r?`<div class="alert warn" style="margin-top:8px;"><span class="ic">☔</span><div>Regenjacke mitnehmen<small>${r.p} % Regenrisiko um ${pad2(r.at.getHours())} Uhr</small></div></div>`:''}
+   <div style="display:grid;grid-template-columns:repeat(${Math.min(4,dl.time.length)},1fr);gap:8px;margin-top:12px;">${dl.time.slice(0,4).map((t,i)=>`<div style="text-align:center;padding:8px 4px;border:1px solid var(--hairline-soft);border-radius:8px;">
+     <div style="font-family:var(--font-mono);font-size:9px;color:var(--muted);">${i===0?'HEUTE':new Date(t+'T12:00').toLocaleDateString('de-DE',{weekday:'short'}).toUpperCase()}</div>
+     <div style="font-size:22px;margin:3px 0;">${wmo(dl.weather_code[i])[0]}</div>
+     <div style="font-size:12.5px;">${Math.round(dl.temperature_2m_max[i])}° <span style="color:var(--muted-soft);">${Math.round(dl.temperature_2m_min[i])}°</span></div>
+     <div style="font-family:var(--font-mono);font-size:8.5px;color:var(--accent);">${dl.precipitation_probability_max[i]??0} %</div></div>`).join('')}</div>
+   <div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted-soft);margin-top:8px;">Aachen · Stand ${new Date(WX.generated).toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})} · Open-Meteo</div>`;
+});
+
+/* ---------- Wochenbericht ---------- */
+function weekStats(offsetWeeks){
+  if(!G||!G.wellness)return null;
+  const now=new Date();const mon=new Date(now);mon.setHours(0,0,0,0);mon.setDate(mon.getDate()-((mon.getDay()+6)%7)-7*offsetWeeks);
+  const days=[];for(let i=0;i<7;i++){const d=new Date(mon.getTime()+i*86400000);if(d>now)break;days.push(isoDay(d));}
+  const W=days.map(d=>G.wellness[d]).filter(Boolean);
+  const avg=k=>{const v=W.map(w=>w[k]).filter(x=>x!=null&&x>0);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+  const sum=k=>W.reduce((a,w)=>a+(w[k]||0),0);
+  const acts=Object.values(G.activities||{}).filter(a=>days.includes((a.startTimeLocal||'').slice(0,10)));
+  return {from:days[0],to:days[days.length-1],n:days.length,sleep:avg('sleepSeconds'),score:avg('sleepScore'),rhr:avg('restingHeartRate'),stress:avg('averageStressLevel'),
+    bb:avg('bodyBatteryHighestValue'),steps:sum('totalSteps'),stepsAvg:avg('totalSteps'),train:acts.length,trainMin:acts.reduce((a,x)=>a+(x.duration||0),0)/60,
+    km:acts.reduce((a,x)=>a+(x.distance||0),0)/1000,intensity:sum('moderateIntensityMinutes')+2*sum('vigorousIntensityMinutes')};
+}
+const renderWeek=safe('week',function(){
+  const el=$('#weekArea');if(!el)return;const a=weekStats(0),b=weekStats(1);
+  if(!a||!a.n){el.innerHTML='<div class="empty">Noch keine Daten für diese Woche.</div>';return;}
+  const row=(label,va,vb,fmt,better)=>{const d=va!=null&&vb!=null?va-vb:null;const good=d==null?null:(better==='up'?d>0:d<0);
+    return `<tr><td style="padding:7px 4px;color:var(--muted);font-size:12.5px;">${label}</td><td style="padding:7px 4px;text-align:right;font-family:var(--font-mono);font-size:13px;">${va!=null?fmt(va):'–'}</td>
+      <td style="padding:7px 4px;text-align:right;font-family:var(--font-mono);font-size:11px;color:var(--muted-soft);">${vb!=null?fmt(vb):'–'}</td>
+      <td style="padding:7px 4px;text-align:right;font-size:12px;color:${good==null||Math.abs(d)<1e-9?'var(--muted)':good?'var(--live)':'#ff8fa3'};">${d==null||Math.abs(d)<1e-9?'':(d>0?'▲':'▼')}</td></tr>`;};
+  const h=v=>num((v/3600).toFixed(1))+' h',i=v=>Math.round(v).toLocaleString('de-DE');
+  el.innerHTML=`<div style="font-family:var(--font-mono);font-size:9px;color:var(--muted);margin-bottom:6px;">DIESE WOCHE (${a.n} TAGE) vs. VORWOCHE</div>
+   <table style="width:100%;border-collapse:collapse;">${row('Schlaf Ø',a.sleep,b&&b.sleep,h,'up')}${row('Schlafscore Ø',a.score,b&&b.score,i,'up')}${row('Ruhepuls Ø',a.rhr,b&&b.rhr,i,'down')}
+   ${row('Stress Ø',a.stress,b&&b.stress,i,'down')}${row('Body Battery max Ø',a.bb,b&&b.bb,i,'up')}${row('Schritte Ø/Tag',a.stepsAvg,b&&b.stepsAvg,i,'up')}
+   ${row('Trainings',a.train,b&&b.train,i,'up')}${row('Trainingszeit',a.trainMin,b&&b.trainMin,v=>Math.round(v)+' min','up')}${row('Intensitätsminuten',a.intensity,b&&b.intensity,i,'up')}</table>
+   <button class="btn" id="weekSpeak" style="margin-top:10px;">🔊 VORLESEN</button>`;
+  $('#weekSpeak').onclick=()=>say(weekText());
+});
+function weekText(){const a=weekStats(0),b=weekStats(1);if(!a||!a.n)return 'Für diese Woche habe ich noch keine Daten.';
+  const cmp=(x,y,unit,dec)=>y==null||x==null?'':(x>y?`, ${num((x-y).toFixed(dec||0))} ${unit} mehr als letzte Woche`:x<y?`, ${num((y-x).toFixed(dec||0))} ${unit} weniger als letzte Woche`:'');
+  return `Dein Wochenbericht. Du hast im Schnitt ${num((a.sleep/3600).toFixed(1))} Stunden geschlafen${cmp(a.sleep/3600,b&&b.sleep&&b.sleep/3600,'Stunden',1)}. `+
+    `Du hattest ${a.train} Training${a.train===1?'':'s'} mit zusammen ${Math.round(a.trainMin)} Minuten${cmp(a.train,b&&b.train,'Trainings')}. `+
+    `Im Schnitt ${Math.round(a.stepsAvg||0).toLocaleString('de-DE')} Schritte pro Tag, Ruhepuls ${Math.round(a.rhr||0)}.`;}
+
+/* ---------- Tauch-Logbuch ---------- */
+const DIVE_RE=/div|tauch|apnea|snorkel/i;
+function dives(){return Object.values((G&&G.activities)||{}).filter(a=>DIVE_RE.test(a.activityType||'')).sort((a,b)=>(b.startTimeLocal||'').localeCompare(a.startTimeLocal||''));}
+const depthM=v=>v==null?null:(v>200?v/100:v);   // Garmin liefert je nach Modell m oder cm
+const renderDives=safe('dives',function(){
+  const el=$('#diveArea');if(!el)return;const D=dives();
+  if(!D.length){el.innerHTML='<div class="empty">Noch keine Tauchgänge. Sobald du mit der fēnix tauchst (Tauch-App), erscheinen sie hier automatisch – mit Tiefe, Zeit und Wassertemperatur.</div>';return;}
+  const maxD=Math.max(...D.map(d=>depthM(d.maxDepth)||0)),totMin=D.reduce((a,d)=>a+(d.bottomTime||d.duration||0),0)/60;
+  el.innerHTML=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;">
+     ${[['TAUCHGÄNGE',D.length],['MAX. TIEFE',maxD?num(maxD.toFixed(1))+' m':'–'],['GESAMT',Math.round(totMin)+' min']].map(([l,v])=>`<div style="text-align:center;padding:10px 4px;border:1px solid var(--hairline-soft);border-radius:8px;"><div style="font-family:var(--font-display);font-size:22px;">${v}</div><div style="font-family:var(--font-mono);font-size:8.5px;color:var(--muted);">${l}</div></div>`).join('')}</div>`
+    +D.slice(0,30).map((d,i)=>{const dt=new Date((d.startTimeLocal||'').replace(' ','T'));const dm=depthM(d.maxDepth);const t=d.minTemperature;
+      return `<div style="display:flex;gap:12px;padding:10px 2px;border-bottom:1px solid var(--hairline-soft);align-items:center;">
+       <div style="min-width:34px;font-family:var(--font-mono);font-size:11px;color:var(--accent);">#${D.length-i}</div>
+       <div style="flex:1;"><div style="font-size:13.5px;font-weight:600;">${esc(d.locationName||d.activityName||'Tauchgang')}</div>
+         <div style="font-size:11.5px;color:var(--muted);">${isNaN(dt)?'':dt.toLocaleDateString('de-DE',{day:'numeric',month:'short',year:'numeric'})}${dm?' · max. '+num(dm.toFixed(1))+' m':''} · ${Math.round((d.bottomTime||d.duration||0)/60)} min${t!=null?' · '+Math.round(t)+' °C':''}</div></div></div>`;}).join('');
+});
+
+/* ---------- Push-Einrichtung ---------- */
+let CONFIG=null;
+const renderPushInfo=safe('push',function(){
+  const el=$('#pushArea');if(!el)return;
+  if(!CONFIG||!CONFIG.ntfy){el.innerHTML='<div class="empty">Wird eingerichtet, sobald dein Mac das nächste Mal synchronisiert.</div>';return;}
+  const url='https://ntfy.sh/'+CONFIG.ntfy;
+  el.innerHTML=`<div style="font-size:13.5px;line-height:1.6;">
+    1. Lade die kostenlose App <b>„ntfy“</b> aus dem App Store.<br>2. Tippe hier: <a href="${url}" style="color:var(--accent);word-break:break-all;">Kanal abonnieren</a> – oder in ntfy auf „+“ und diesen geheimen Namen einfügen:<br>
+    <code style="user-select:all;background:var(--glass-2);padding:3px 7px;border-radius:5px;font-size:12px;word-break:break-all;">${esc(CONFIG.ntfy)}</code><br>3. Mitteilungen erlauben – fertig.</div>
+    <div style="font-size:11.5px;color:var(--muted);margin-top:8px;">🔒 Datenschutz-Modus: <b>${CONFIG.pushMode==='details'?'mit Details':'neutral'}</b> – die Nachrichten enthalten keine Titel, Namen oder Inhalte, nur z. B. „⏰ Termin in 30 Min“. Nachts (22–7 Uhr) still, max. 6 pro Stunde.</div>`;
+});
+
+/* ---------- Laden & Zusammenspiel ---------- */
+async function loadExtras(){
+  const jobs=[['mensa',v=>MENSA=v],['weather',v=>WX=v],['config',v=>CONFIG=v]];
+  await Promise.allSettled(jobs.map(([n,f])=>loadData(n).then(f).catch(()=>{})));
+  try{await ensureVault();}catch(e){}
+  renderStudy();renderWeather();renderWeek();renderDives();renderPushInfo();
+}
+function renderStudy(){renderExams();renderPlan();renderFristen();renderMensa();}
+const $exAdd=document.getElementById('exAdd');
+if($exAdd)$exAdd.onclick=()=>{let m=$('#exMod').value;if(m==='__other'||!m)m=($('#exModTxt').value||'').trim();addExam(m,$('#exDate').value,$('#exTime').value,$('#exPlace').value);};
+const $exMod=document.getElementById('exMod');
+if($exMod)$exMod.onchange=()=>{$('#exModTxt').style.display=$exMod.value==='__other'?'block':'none';};
 
 </script>
 </body>
